@@ -1,0 +1,38 @@
+# ITO Production Service Management sur le serveur de la banque, au format de l'intégrateur (29/09/2026) : sa chaîne construit l'image avec
+# le Dockerfile de ce dossier et la pousse dans l'Artifactory ; ce fichier la lance. Le zip de livraison y écrit le
+# registre de l'image, le nom du conteneur et le port (deploiement-bnp.psd1 du poste) : aucune adresse dans le dépôt.
+#
+#   docker compose up -d
+#
+# ENVIRONMENT (nom de la banque) : DEV = serveur de dev, View as, personnes de chaque rôle et données de démonstration
+# déclarées au premier démarrage.
+# Base : PostgreSQL de la banque (lot 80, 25/11/2026), DB_POSTGRES_* et DATABASE_SCHEMA dans .env-dev. Au premier
+# démarrage sur une base vide, l'application reprend les données de l'ancienne base SQLite du volume (vérifiées, puis le
+# fichier laissé tel quel). Le volume "data" (/app/data) garde les fichiers chargés, les copies de la base et l'ancienne
+# base SQLite ; il doit être sauvegardé.
+
+services:
+  ito-production-service-management:
+    container_name: ito-production-service-management
+    image: ito-production-service-management:${ITO_PRODUCTION_SERVICE_MANAGEMENT_VERSION:-0.0.1}
+    ports:
+      - "8809:8000"
+    user: "1000:1000"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    # ENVIRONMENT (DEV, UAT, PROD...) se règle dans .env-dev, DEV sans réglage : jamais dans un bloc environment ici,
+    # qui passerait avant .env-dev (26/10/2026 : ENVIRONMENT=PROD laissait l'icône bleue et le bandeau)
+    env_file: .env-dev
+    tmpfs:
+      - /tmp
+    volumes:
+      - data:/app/data
+
+volumes:
+  data:
+    # Un nom fixe (12/10/2026) : le volume ne dépend plus du dossier où le compose est posé (deux applications posées
+    # dans le même dossier partageaient le même volume), et une base abîmée à la main se refait par
+    # docker volume rm ito-production-service-management-data. Le volume de l'ancien nom (<dossier>_data) reste, intact, jusqu'à ce qu'on le retire.
+    name: ito-production-service-management-data

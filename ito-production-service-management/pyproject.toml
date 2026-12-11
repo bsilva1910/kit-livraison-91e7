@@ -1,0 +1,145 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ito-production-service-management"
+version = "0.2.0"
+description = "ITO Production Service Management: the contracts, the budget and the invoicing of the production services sold to the entities of the group"
+requires-python = ">=3.14"  # Python 3.14 everywhere: the workstation of the bank and its servers (25/11/2026: 3.13 is no longer supported by the bank)
+dependencies = [
+    "psycopg[binary]>=3.1",  # the database of the application, PostgreSQL through the contract of bnp-shared (lot 80, 25/11/2026)
+    "openpyxl>=3.1",  # the Excel file the data are loaded from
+]
+
+[project.optional-dependencies]
+web = ["fastapi>=0.110", "uvicorn>=0.29", "jinja2>=3.1", "python-multipart>=0.0.9"]
+postgres = []  # kept for the commands of the delivery: psycopg is now a dependency of ITO Production Service Management
+dev = ["pytest>=8", "pytest-cov>=5", "httpx>=0.27", "ruff==0.16.0", "mypy>=1.10"]
+# The SSO of the bank (OpenID Connect), through sso_cib, the library of the CTO Office (06/10/2026; bnp_shared.sso)
+sso = ["sso-cib"]
+
+# What the tests need, installed by a bare uv sync (the checker of the bank runs uv sync --frozen, which installs
+# the dev group and no extra, then the tests; 25/11/2026, the integrator of the bank). The dev extra stays for the launchers of
+# the workstation. ruff is the version of the checker (ruff format --check).
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "httpx>=0.27",
+    "ruff==0.16.0",
+    "mypy>=1.10",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.9",
+]
+
+# Development machine only: this package lives on the Artifactory of the bank alone. The stand-in has the interface
+# ITO Production Service Management uses and never answers. The Dockerfile deletes this line before uv lock, the launcher of the workstation
+# installs the real package instead: one line, with the folder name (ending in -standin) in it.
+[tool.uv.sources]
+sso-cib = { path = "libs/sso-cib-standin" }
+
+[project.scripts]
+ito-production-service-management = "ito_production_service_management.jobs:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["libs/shared/bnp_shared", "libs/datalayer/bnp_data", "libs/ui/bnp_ui", "apps/ito_production_service_management/ito_production_service_management"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "libs/shared", "libs/datalayer", "libs/ui", "apps/ito_production_service_management"]
+addopts = "-q"
+markers = ["exigence(*numeros): exigences de docs/exigences.md que ce test prouve (IA Project Hub les coche)"]
+
+[tool.coverage.run]
+source = ["ito_production_service_management"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 140
+target-version = "py314"
+src = ["libs/shared", "libs/datalayer", "apps/ito_production_service_management", "tests"]
+extend-exclude = ["libs/ui", "libs/shared", "libs/datalayer"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "S", "BLE"]
+ignore = ["UP006", "UP007", "UP031", "UP035", "UP045", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # a test is made of assert, and its passwords are fictive
+# Les generateurs de pages portent des gabarits HTML : couper leurs lignes les rendrait illisibles.
+"tools/delivery/build_delivery.py" = ["E501"]
+"tools/specs/build_specs.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.14"
+mypy_path = ["libs/shared", "libs/datalayer", "libs/ui", "apps/ito_production_service_management"]
+packages = ["ito_production_service_management"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+
+# The screens checked at every width with their fictive data (bnp-ui): uv run --with playwright python -m bnp_ui.responsive .
+# {port}, {data} (a fresh temporary folder, the working folder) and {app} are replaced; commands run from .venv/bin.
+[tool.bnp-ui.demo]
+env = [
+    "ENVIRONMENT=DEV",
+    "APP_TODAY=2026-09-29",
+    "APP_BASE_URL=http://127.0.0.1:{port}",
+    "SECRET_KEY=demonstration",
+    # the PostgreSQL of the tests (make test-db), in a schema of its own for each run, as TPRM Platform (lot 80: no
+    # more SQLite); DATA_DIR in the fresh folder, for the copies of the database
+    "DATABASE_URL=postgresql://postgres:admin-test@127.0.0.1:55432/postgres",
+    "DATABASE_SCHEMA=psm_demo_{port}",
+    "DATA_DIR={data}",
+    "AUTH_MODE=choose",
+]
+setup = ["ito-production-service-management seed-demo"]
+start = "uvicorn ito_production_service_management.ui_web.app:create_app --factory --host 127.0.0.1 --port {port}"
+captures = ["/", "/contracts", "/budget", "/admin/files", "/admin/people", "/admin/audit", "/admin/logs",
+            "/admin/loading/data-platform", "/admin/loading/copy", "/budget/invoice", "/budget/costs", "/budget/checks",
+            "/budget/pivot", "/budget/reports", "/documents", "/documents?show=common", "/catalogue",
+            "/catalogue/recertification", "/admin/fields"]
+
+# The address of each screen the Écran column of docs/exigences.md names (26/10/2026): the before / after pictures of
+# the requirements a delivery brings (caravelio/tools/captures-livrees.py). A name is looked up for a whole part of the
+# column (between two ";"), else for each of its elements (between two commas); what is not here ("toutes", "menu",
+# "ligne de commande") is no screen. Read line by line: one "name" = "/address" or ["/a", "/b"] per line.
+[tool.bnp-ui.demo.ecrans]
+"Contracts" = "/contracts"
+"Budget" = "/budget"
+"Invoice" = "/budget/invoice"
+"Costs" = "/budget/costs"
+"Checks" = "/budget/checks"
+"Pivot" = "/budget/pivot"
+"Reports" = "/budget/reports"
+"Documents" = ["/documents", "/documents?show=common"]
+"Catalogue" = "/catalogue"
+"Catalogue > Recertification" = "/catalogue/recertification"
+"Recertification" = "/catalogue/recertification"
+"Settings > Fields" = "/admin/fields"
+"Fields" = "/admin/fields"
+"People" = "/admin/people"
+"Audit" = "/admin/audit"
+"Logs" = "/admin/logs"
+"Data loading" = "/admin/files"
+"Business files" = "/admin/files"
+"Data Platform" = "/admin/loading/data-platform"
+"Data copy" = "/admin/loading/copy"
+
+# The browser-tab icon drawn by the kit: python -m bnp_ui.icon .
+[tool.bnp-ui]
+icon = "SM"
+kind = "app"
+
+# The client of Data Platform (lot 92: the budgets and actuals kept there), copied in libs/datalayer/bnp_data by
+# python -m bnp_data.sync from bnp-data, never edited here. ITO Production Service Management keeps no table of bnp-data: the prefix only
+# names what would be its own, never created.
+[tool.bnp-data]
+prefix = "psmd"

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">{{ title }}</h1>
+</div>
+<section class="card narrow">
+  <p class="lead">{{ lead }}</p>
+  <p>This screen shows the data of the business once its files are loaded through Data Platform, history included.</p>
+  <table class="table" aria-label="The files this screen waits for">
+    <thead><tr><th scope="col">File</th><th scope="col" data-type="bool">Loaded</th></tr></thead>
+    <tbody>
+    {% for label, done in files %}
+      <tr><td>{{ label }}</td><td>{{ "Yes" if done else "Not yet" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if new_link %}<p class="form-actions"><a class="btn" href="{{ new_link }}">New contract</a></p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% block title %}Business files{% endblock %}
+{% block content %}
+{# The three files of the business (lot 2): tried first, nothing written; then loaded for good through Data Platform,
+   all their rows or none, after a copy of the database. Every load is kept: the last one not undone is read. #}
+<div class="page-head">
+  <p class="lead">The entity referential and the catalogue of the services first: the register of the contracts, the budget file and the recharges are checked against them.
+    A file is tried first, nothing written; loaded, its rows are kept in Data Platform, then here, with every load before it.</p>
+</div>
+
+{% if said %}<div class="alert alert-success" role="status">{{ said }}</div>{% endif %}
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+
+{% macro reasons(groups, label) -%}
+<div class="card-scroll">
+<table class="table table-middle" aria-label="{{ label }}">
+  <thead><tr><th scope="col">What</th><th scope="col">Reason</th><th scope="col">Rows of the file</th></tr></thead>
+  <tbody>{% for level, text, rows in groups[:SHOWN] %}
+    <tr>
+      <td>{% if level == 'refused' %}<span class="badge badge-danger">Refused</span>{% else %}<span class="badge badge-warning">To look at</span>{% endif %}</td>
+      <td>{{ text }}</td>
+      <td>{% if rows == [0] %}The whole file{% else %}{{ rows[:SHOWN]|join(', ') }}{% if rows|length > SHOWN %} and {{ rows|length - SHOWN }} more{% endif %}{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if groups|length > SHOWN %}<p class="muted">And {{ groups|length - SHOWN }} more reason(s).</p>{% endif %}
+{%- endmacro %}
+
+{% if tried %}
+<section class="card" id="report">
+  <div class="card-head">
+    <h2 class="card-title">{{ labels[tried.kind] }}: {{ tried.file_name }}</h2>
+    {% if tried.loadable %}<span class="badge badge-info">Tried, nothing written</span>{% else %}<span class="badge badge-danger">Cannot be loaded</span>{% endif %}
+  </div>
+  <dl class="load-facts">
+    <dt>Rows read</dt><dd>{{ tried.rows }}</dd>
+    {% for label, n in tried.parsed.counts.items() %}<dt>{{ label }}</dt><dd>{{ n }}</dd>{% endfor %}
+  </dl>
+  {% if notes %}{{ reasons(notes, 'What the file says of its rows') }}{% else %}<p class="muted">Nothing to look at: every row reads as expected.</p>{% endif %}
+  {% if tried.loadable %}
+  <form method="post" action="{{ base }}/admin/files/load" class="form-actions">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="kind" value="{{ tried.kind }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <input type="hidden" name="suffix" value="{{ suffix }}">
+    <input type="hidden" name="name" value="{{ tried.file_name }}">
+    <a class="btn btn-secondary" href="{{ base }}/admin/files">Cancel</a>
+    <button type="submit" class="btn btn-primary">Load this file</button>
+  </form>
+  {% else %}
+  <div class="alert alert-warning">A file with a row refused is not loaded: put the rows refused right in the file, then try it again.</div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% for s in standing %}
+<section class="card" id="{{ s.kind }}">
+  <div class="card-head">
+    <h2 class="card-title">{{ s.label }}</h2>
+    {% if s.current %}<span class="badge badge-success">Loaded</span>{% else %}<span class="badge badge-neutral">Not loaded yet</span>{% endif %}
+  </div>
+  {% if s.current %}
+  <dl class="load-facts">
+    <dt>In place</dt><dd>{{ s.current.file_name }}, loaded on {{ s.current.loaded_at.strftime('%d/%m/%Y %H:%M') }} by {{ s.current.loaded_by }}</dd>
+    <dt>Rows</dt><dd>{{ s.current.rows }}</dd>
+    {% for label, n in s.counts.items() if label != 'rows' %}<dt>{{ label }}</dt><dd>{{ n }}</dd>{% endfor %}
+  </dl>
+  {% if s.notes %}{{ reasons(groups[s.kind], 'What the load in place said of its rows') }}{% endif %}
+  {% endif %}
+  <div class="form-actions">
+    <form method="post" action="{{ base }}/admin/files/try" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="kind" value="{{ s.kind }}">
+      {{ kit.file_pick('Try a file', 'file', '.xlsx,.xlsm,.csv', kind='btn', required=True) }}
+    </form>
+    {% if s.current %}
+    <form method="post" action="{{ base }}/admin/files/undo" data-confirm="The screens read the load before it again; its rows stay, and it is withdrawn from Data Platform. A copy of the database is taken first." data-confirm-title="Undo the load of {{ s.current.file_name }}?" data-confirm-ok="Undo the load">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="kind" value="{{ s.kind }}">
+      <button type="submit" class="btn btn-secondary">Undo the last load</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if s.loads %}
+  <details>
+    <summary>Every load of this kind ({{ s.loads|length }})</summary>
+    <div class="card-scroll">
+    <table class="table table-middle" aria-label="Every load of the {{ s.label|lower }}">
+      <thead><tr><th scope="col">File</th><th scope="col">Loaded on</th><th scope="col">By</th><th scope="col" data-type="number">Rows</th><th scope="col">Undone</th></tr></thead>
+      <tbody>{% for each in s.loads %}
+        <tr>
+          <td>{{ each.file_name }}</td>
+          <td>{{ each.loaded_at.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td>{{ each.loaded_by }}</td>
+          <td data-type="number">{{ each.rows }}</td>
+          <td>{% if each.undone_at %}{{ each.undone_at.strftime('%d/%m/%Y %H:%M') }} by {{ each.undone_by }}{% elif s.current and each.id == s.current.id %}In place{% else %}No{% endif %}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,655 @@
+/* Kit UI BNP v0.2 - la source unique des valeurs de toutes les applications.
+   Deux couches : les primitives (la teinte) puis les rôles (l'usage). Les composants ne lisent que les rôles, les
+   tailles et les espacements. Changer une valeur ici, synchroniser et livrer chaque application : tous les écrans
+   suivent. Format lu par la page de référence : un jeton par ligne suivi d'un commentaire qui dit à quoi il sert ;
+   un groupe commence par "@group <Titre> | <une phrase>". Le mode sombre, plus bas, ne redéfinit que des rôles. */
+:root {
+  /* @group Marque | L'échelle des verts BNP. Les deux verts officiels sont --green-600 et --green-500. */
+  --green-900: #003924;      /* Titres, navigation active */
+  --green-800: #025C39;      /* Survol de l'action, texte OK */
+  --green-700: #007A4D;      /* Action : boutons, liens (5,4:1 sur blanc) */
+  --green-600: #00915A;      /* Vert officiel BNP : filets et aplats de marque, jamais du texte courant (4,0:1) */
+  --green-500: #00A870;      /* Second vert officiel : anneau de focus, graphiques */
+  --green-300: #5DDEAD;      /* Accents sur fond sombre */
+  --green-100: #D2E4DC;      /* Survol sur fond vert clair, bordure des puces de filtre */
+  --green-50: #E8F4EF;       /* Sélection, état actif doux */
+
+  /* @group Prototype | Le violet d'un prototype : le bandeau en haut de chaque écran et le fond de son icône d'onglet. */
+  --proto: #5B2A86;          /* Bandeau d'un prototype, fond de son icône d'onglet (texte blanc 9,9:1) */
+  --proto-ink: var(--white); /* Texte du bandeau d'un prototype */
+
+  /* @group Environnements | Où tourne l'écran, lu dans ENVIRONMENT : icône d'onglet, bandeau et badge de l'en-tête. */
+  --env-proto: var(--proto);    /* Prototype, sur n'importe quel serveur */
+  --env-dev: #1F5FA8;           /* Développement et démonstration (texte blanc 6,4:1) */
+  --env-uat: #B45309;           /* Recette : UAT, INT, REC, QUAL (texte blanc 5,0:1) */
+  --env-prod: var(--green-700); /* Production : l'icône verte d'une application, ni bandeau ni badge */
+  --env-ink: var(--white);      /* Texte du bandeau et du badge d'environnement */
+
+  /* @group Neutres | Texte, bordures et fonds. */
+  --grey-800: #393D40;       /* Texte courant (11,0:1) */
+  --grey-700: #5C6166;       /* Texte secondaire (6,2:1) */
+  --grey-600: #61686F;       /* Texte discret, aides (5,6:1 ; 4,6:1 au moins sur chaque fond teinté, 0.18.0) */
+  --grey-400: #B4BABF;       /* Bordure des champs au repos, séparateurs marqués */
+  --grey-300: #DCDEE0;       /* Bordures des cartes et tableaux */
+  --grey-100: #F0F1F2;       /* Fond de page */
+  --grey-50: #F7F8F8;        /* Survol de ligne, fond d'en-tête de tableau */
+  --white: #FFFFFF;          /* Surfaces */
+
+  /* @group États | Quatre tons, trois valeurs chacun : texte, fond, bordure. Un état se lit aussi sans la couleur. */
+  --success: #025C39;        /* OK : texte */
+  --success-bg: #DDF3EA;     /* OK : fond */
+  --success-border: #BFE3D2; /* OK : bordure */
+  --warning: #7A4A06;        /* Alerte : texte */
+  --warning-accent: #C77A0A; /* Alerte : filets, points et icônes */
+  --warning-bg: #FBF1E1;     /* Alerte : fond */
+  --warning-border: #EFD3A6; /* Alerte : bordure */
+  --danger: #C0392B;         /* Erreur : texte, filets, bouton de suppression */
+  --danger-hover: #A53024;   /* Erreur : survol du bouton de suppression, texte sur fond d'erreur */
+  --danger-bg: #F9E3E0;      /* Erreur : fond */
+  --danger-border: #EDC0BA;  /* Erreur : bordure */
+  --info: #2D69AF;           /* Information : texte (4,7:1 sur son fond ; #2F6DB5 restait à 4,47:1) */
+  --info-bg: #E4EDF8;        /* Information : fond */
+  --info-border: #C3D5EE;    /* Information : bordure */
+
+  /* @group Rôles | Ce que lisent les composants. Changer un rôle change l'usage partout. */
+  --text: var(--grey-800);            /* Texte courant */
+  --text-secondary: var(--grey-700);  /* Libellés, dates */
+  --text-muted: var(--grey-600);      /* Aides, cellules vides */
+  --text-heading: var(--green-900);   /* Titres */
+  --action: var(--green-700);         /* Bouton principal */
+  --action-hover: var(--green-800);   /* Survol du bouton principal */
+  --action-ink: var(--white);         /* Texte sur le bouton principal */
+  --action-text: var(--green-700);    /* Liens, bouton secondaire */
+  --action-soft: var(--green-50);     /* Fond d'un bouton secondaire survolé, ligne sélectionnée, entrée active */
+  --action-soft-border: var(--green-100); /* Bordure d'une puce de filtre */
+  --danger-ink: var(--white);         /* Texte sur le bouton de suppression */
+  --focus: var(--green-500);          /* Anneau de focus clavier (3,1:1) */
+  --brand-rule: var(--green-600);     /* Filet de marque sous l'en-tête */
+  --border: var(--grey-300);          /* Bordures des surfaces */
+  --border-field: var(--grey-400);    /* Bordure des champs */
+  --surface: var(--white);            /* Cartes, en-tête */
+  --surface-page: var(--grey-100);    /* Fond de page */
+  --surface-hover: var(--grey-50);    /* Survol, pied de carte */
+  --table-head: #EAF1ED;     /* En-tête de tableau : un vert très pâle qui détache les titres des lignes (0.14.0) */
+
+  /* @group Catégories | Distinguer des sortes d'objets (carte, légende, pastille de type). Jamais pour dire OK ou erreur. */
+  --teal: #0E7868;           /* Catégorie 1 (4,7:1 sur son fond, 0.18.0) */
+  --teal-bg: #E2F3F0;        /* Catégorie 1 : fond */
+  --indigo: #4B4E9E;         /* Catégorie 2 */
+  --indigo-bg: #E9E9F6;      /* Catégorie 2 : fond */
+  --plum: #7A4A82;           /* Catégorie 3 */
+  --plum-bg: #F3EAF5;        /* Catégorie 3 : fond */
+  --rose: #B03A6A;           /* Catégorie 4 */
+  --rose-bg: #FAE8EF;        /* Catégorie 4 : fond */
+  --cyan: #1D7485;           /* Catégorie 5 (4,7:1 sur son fond, 0.18.0) */
+  --cyan-bg: #E2F1F4;        /* Catégorie 5 : fond */
+  --slate: #4A5A66;          /* Catégorie 6 */
+  --slate-bg: #E9EEF1;       /* Catégorie 6 : fond */
+  --olive: #5F6B2B;          /* Catégorie 7 */
+  --olive-bg: #EFF2E2;       /* Catégorie 7 : fond */
+  --amber: #8A6114;          /* Catégorie 8 */
+  --amber-cat-bg: #F6EEDC;   /* Catégorie 8 : fond */
+
+  /* @group Données | Cases d'une matrice, surlignage d'un texte, grille des graphiques. */
+  --data-good: #7CC6A4;      /* Case conforme d'une matrice */
+  --data-warning: #E5A33D;   /* Case atypique d'une matrice, repère du passage lu */
+  --data-info: #6D9BD6;      /* Case acceptée d'une matrice */
+  --data-empty: #EEF0F1;     /* Case sans objet, grille des graphiques */
+  --highlight: #FFF0B3;      /* Mot trouvé dans un texte */
+  --highlight-bad: #F6C9C3;  /* Mot signalé dans un texte */
+  --highlight-soft: #FFFBEA; /* Passage lu dans un document */
+  --data-area: rgba(0, 145, 90, .1); /* Aire sous une courbe (le vert officiel, transparent) */
+
+  /* @group Vitrine | Le catalogue ouvert à tous : en-tête sombre à sphères vertes, une couleur vive par domaine. Jamais pour dire OK ou erreur. */
+  --showcase-bg: #062A1C;    /* Fond de l'en-tête vitrine */
+  --showcase-ink: #FFFFFF;   /* Texte sur l'en-tête vitrine et sur une couleur de domaine (15,5:1) */
+  --showcase-ink-soft: #CFE9DC; /* Texte secondaire sur l'en-tête vitrine (12,1:1) */
+  --showcase-accent: #7FE0AE;   /* Mots mis en avant, surtitre et anneau de focus sur l'en-tête vitrine (9,7:1) */
+  --showcase-chip: rgba(255, 255, 255, .12);  /* Puce et pastille posées sur un fond sombre ou coloré */
+  --showcase-line: rgba(255, 255, 255, .16);  /* Filet sur l'en-tête vitrine */
+  --showcase-shade: rgba(0, 0, 0, .30);       /* Voile qui fonce le bas d'une couleur de domaine */
+  --sphere-light: #6FE3A8;   /* Sphère : reflet */
+  --sphere-mid: #1EA86A;     /* Sphère : face éclairée */
+  --sphere-dark: #0B5E3B;    /* Sphère : ombre propre */
+  --sphere-deep: #03261A;    /* Sphère : bord */
+  --domain-green: #0F7A52;   /* Domaine 1, poste de travail (texte blanc 5,4:1) */
+  --domain-blue: #2556A6;    /* Domaine 2, hébergement (7,1:1) */
+  --domain-amber: #9A5C0A;   /* Domaine 3, données (5,4:1) */
+  --domain-violet: #6A45B5;  /* Domaine 4, réseau (6,7:1) */
+  --domain-teal: #0E7072;    /* Domaine 5, centres de données (5,9:1) */
+  --domain-rose: #A33A5C;    /* Domaine 6, sécurité (6,3:1) */
+  --domain-slate: #26302B;   /* Tous les domaines (13,6:1) */
+
+  /* @group Saison | Le thème Seasonal, valeurs neutres : sans saison, l'en-tête reste celui du kit. Chaque saison les redéfinit plus bas. */
+  --season-header: var(--surface);         /* En-tête : fond */
+  --season-header-ink: var(--text-heading); /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: var(--text-secondary); /* En-tête : entrées de menu inactives */
+  --season-rule: var(--brand-rule);        /* Filet sous l'en-tête */
+  --season-rule-h: 3px;                    /* Hauteur du filet */
+  --season-accent: var(--action);          /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: var(--action-text); /* Texte d'accent sur le fond de page */
+  --season-soft: var(--action-soft);       /* Fond doux (Discret) */
+  --season-page-pattern: none;             /* Motif du fond de page (Festif) */
+  --season-chip: var(--surface);           /* Pastille de la saison : fond */
+  --season-chip-ink: var(--text-heading);  /* Pastille de la saison : texte et icône */
+  --season-badge: var(--action);           /* Pastille de l'avatar : fond */
+  --season-badge-ink: var(--white);        /* Pastille de l'avatar : icône */
+  --season-hat: var(--action);             /* Bonnet de l'avatar (Noël) */
+  --season-hat-trim: var(--white);         /* Bonnet de l'avatar : bord et pompon */
+  --season-badge-size: 19px;               /* Pastille de l'avatar : diamètre */
+  --season-badge-icon: 12px;               /* Pastille de l'avatar : icône */
+  --season-chip-icon: 16px;                /* Pastille de la saison : icône */
+  --season-btn-icon: 18px;                 /* Icône de saison du bouton principal */
+  --season-mark-h: 3px;                    /* Repère des tuiles : hauteur */
+  --snow-flake: var(--white);              /* Neige à la demande : flocon */
+  --snow-edge: rgba(45, 105, 175, .55);    /* Neige à la demande : bord du flocon, pour le voir sur fond blanc */
+
+  /* @group Typographie | Une police, six tailles pour les écrans de travail (12 px minimum) et trois pour la vitrine, trois graisses. */
+  --font: 'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; /* Tous les textes */
+  --font-mono: Consolas, Menlo, monospace; /* Codes, identifiants */
+  --fs-10: 10px;             /* Chevron d'un sous-menu : un pictogramme, jamais du texte */
+  --fs-12: 12px;             /* Badges, aides, dates */
+  --fs-13: 13px;             /* Cellules de tableau, libellés de champ */
+  --fs-14: 14px;             /* Texte courant, boutons, menu */
+  --fs-16: 16px;             /* Titres de carte */
+  --fs-20: 20px;             /* Titre de page */
+  --fs-28: 28px;             /* Chiffre clé d'une tuile */
+  --fs-24: 24px;             /* Vitrine : titre d'une section, nom d'un domaine */
+  --fs-40: 40px;             /* Vitrine : chiffre vedette d'une carte de service */
+  --fs-display: clamp(34px, 5.4vw, 60px); /* Vitrine : grand titre de l'en-tête */
+  --fw-regular: 400;         /* Texte courant */
+  --fw-semibold: 600;        /* Boutons, libellés */
+  --fw-bold: 700;            /* Titres */
+  --lh: 1.45;                /* Interligne du texte courant */
+  --lh-tight: 1.2;           /* Titres et chiffres */
+
+  /* @group Espacements | Grille de 4 px. Aucun padding, gap ni margin hors de cette échelle. */
+  --space-1: 4px;            /* Écart texte / point, petits décalages */
+  --space-2: 8px;            /* Écart entre contrôles */
+  --space-3: 12px;           /* Padding des cellules, des badges larges */
+  --space-4: 16px;           /* Padding des cartes compactes, écart entre cartes */
+  --space-5: 24px;           /* Padding des cartes, marges de page */
+  --space-6: 32px;           /* Écart entre sections */
+  --space-7: 48px;           /* Grands blocs */
+
+  /* @group Formes | Quatre arrondis, trois hauteurs de contrôle. */
+  --radius-sm: 4px;          /* Boutons, champs, onglets, messages, entrées du menu */
+  --radius-md: 8px;          /* Cartes, tuiles, fenêtres, menus */
+  --radius-lg: 16px;         /* Vitrine : en-tête, tuiles de domaine, cartes de service */
+  --radius-full: 999px;      /* Badges, compteurs, avatar */
+  --control-h: 36px;         /* Boutons, champs, entrées du menu */
+  --control-h-md: 32px;      /* Champs d'une barre de filtres */
+  --control-h-sm: 28px;      /* Petits boutons, pagination */
+  --chip-h: 24px;            /* Puces de filtre actif */
+  --btn-min-w: 128px;        /* Largeur minimale d'un bouton : deux boutons côte à côte ont la même taille */
+  --card-min-w: 320px;       /* Largeur minimale d'une carte de .card-grid : en dessous, elle passe à la ligne */
+  --btn-min-w-sm: 76px;      /* Largeur minimale d'un petit bouton */
+  --header-h: 56px;          /* En-tête avec la navigation intégrée */
+  --modal-w: 760px;          /* Fenêtre de saisie (New, Edit) : large, pour écrire à l'aise */
+  --modal-w-wide: 1120px;    /* Fenêtre large : une fiche complète, un tableau dans la fenêtre */
+  --filter-w: 180px;         /* Liste d'une barre de filtres : la même largeur pour toutes */
+  --filter-w-wide: 280px;    /* Liste d'une barre de filtres aux valeurs longues (.filter-wide) */
+  --search-w: 240px;         /* Recherche d'une barre de filtres */
+  --menu-w: 200px;           /* Menu d'une colonne de grille (tri, filtre), largeur minimale */
+  --menu-w-max: 320px;       /* Menu d'une colonne de grille et choix des colonnes, largeur maximale */
+  --menu-list-h: 260px;      /* Liste de valeurs d'un menu de colonne : elle défile au-delà */
+  --grid-icon: 24px;         /* Icône du titre d'une colonne de grille (tri, filtre) : une cible de 24 px au moins, au doigt aussi */
+  --grid-resize-w: 8px;      /* Poignée qui élargit une colonne de grille, au bord droit de son titre */
+  --grid-col-min-w: 56px;    /* Largeur minimale d'une colonne de grille qu'on rétrécit */
+  --grid-col-fit-min: 72px;  /* Largeur minimale d'une colonne ajustée à son contenu (double clic sur son bord) */
+  --grid-autosize-max: 360px; /* Largeur maximale d'une colonne ajustée à son contenu */
+  --grid-chip-h: 28px;       /* Pastille d'un filtre actif ou d'un niveau de regroupement */
+  --grid-chevron: 22px;      /* Chevron d'une ligne qui se déplie, bouton × d'une pastille */
+  --grid-colmenu-w: 220px;   /* Menu ⋮ d'une colonne de grille (épingler, ajuster, regrouper, cacher) */
+  --grid-filter-w: 260px;    /* Panneau du filtre d'une colonne de grille */
+  --busy-spinner: 40px;      /* Roue de l'écran qui travaille (0.17.0) : une demande envoyée, la page attend la réponse */
+  --busy-ring: 4px;          /* Épaisseur de la roue de l'écran qui travaille */
+  --busy-w: 280px;           /* Carte de l'écran qui travaille : la roue et ce qui se passe */
+
+  /* @group Profondeur | Voile et ombres. */
+  --overlay: rgba(0, 57, 36, .32);                  /* Voile derrière une fenêtre */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .06);         /* Carte survolée, tuile cliquable, segment actif */
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, .16);        /* Menus, fenêtres, panneau latéral */
+  --shadow-sticky: 0 -6px 12px rgba(0, 0, 0, .06);  /* Barre d'actions collée en bas de page */
+  --shadow-lift: 0 12px 28px rgba(0, 0, 0, .14);    /* Vitrine : carte ou tuile survolée */
+  --shadow-search: 0 12px 30px rgba(0, 0, 0, .30);  /* Vitrine : champ de recherche de l'en-tête */
+  --shadow-sphere: inset -12px -18px 40px rgba(0, 0, 0, .45); /* Vitrine : ombre propre d'une sphère */
+
+  /* @group Compatibilité | Noms v0.1, gardés jusqu'à la v1.0. L'audit les signale en avertissement : à remplacer. */
+  --green: var(--green-600);          /* v0.1 : --action (texte, boutons) ou --brand-rule (filets) */
+  --dark-green: var(--green-900);     /* v0.1 : --text-heading */
+  --deep-green: var(--green-800);     /* v0.1 : --action-hover */
+  --bright-green: var(--green-500);   /* v0.1 : --focus */
+  --mint: var(--green-300);           /* v0.1 : --green-300 */
+  --light-green: var(--green-50);     /* v0.1 : --action-soft */
+  --green-hover: var(--green-100);    /* v0.1 : --action-soft-border */
+  --text-2: var(--grey-700);          /* v0.1 : --text-secondary */
+  --text-3: var(--grey-600);          /* v0.1 : --text-muted (valeur corrigée pour le contraste) */
+  --grey-mid: var(--grey-400);        /* v0.1 : --border-field */
+  --grey: var(--grey-300);            /* v0.1 : --border */
+  --grey-light: var(--grey-100);      /* v0.1 : --surface-page */
+  --surface-soft: var(--grey-50);     /* v0.1 : --surface-hover */
+  --good: var(--success);             /* v0.1 : --success */
+  --good-bg: var(--success-bg);       /* v0.1 : --success-bg */
+  --good-border: var(--success-border); /* v0.1 : --success-border */
+  --warning-ink: var(--warning);      /* v0.1 : --warning */
+  --amber-bg: var(--warning-bg);      /* v0.1 : --warning-bg */
+  --warning-soft: var(--warning-bg);  /* v0.1 : --warning-bg */
+  --bad: var(--danger);               /* v0.1 : --danger */
+  --red-bg: var(--danger-bg);         /* v0.1 : --danger-bg */
+  --bad-border: var(--danger-border); /* v0.1 : --danger-border */
+  --bad-soft: var(--danger-bg);       /* v0.1 : --danger-bg */
+  --blue: var(--info);                /* v0.1 : --info */
+  --blue-bg: var(--info-bg);          /* v0.1 : --info-bg */
+  --radius: var(--radius-sm);         /* v0.1 : --radius-sm */
+  --radius-control: var(--radius-sm); /* v0.1 : --radius-sm (6 px devient 4 px) */
+  --radius-pill: var(--radius-full);  /* v0.1 : --radius-full */
+  --fs-xs: var(--fs-12);              /* v0.1 : --fs-12 (11 px devient 12 px) */
+  --fs-sm: var(--fs-12);              /* v0.1 : --fs-12 */
+  --fs-md: var(--fs-13);              /* v0.1 : --fs-13 */
+  --fs-base: var(--fs-14);            /* v0.1 : --fs-14 */
+  --fs-lg: var(--fs-16);              /* v0.1 : --fs-16 (18 px devient 16 px) */
+  --fs-xl: var(--fs-20);              /* v0.1 : --fs-20 (22 px devient 20 px) */
+  --shadow-pop: var(--shadow-2);      /* v0.1 : --shadow-2 */
+  --shadow-panel: var(--shadow-2);    /* v0.1 : --shadow-2 */
+}
+
+/* Mode sombre : seuls les rôles et les états changent. Choisi par l'utilisateur (menu du badge rond), gardé dans le
+   navigateur, posé sur <html data-theme="dark"> par theme.js. Le filet de marque #00915A ne change pas. */
+[data-theme="dark"] {
+  /* @group Mode sombre | Rôles et états redéfinis. components.css n'est pas modifié. */
+  --surface-page: #111513;   /* Fond de page */
+  --surface: #1A1F1C;        /* Cartes, en-tête */
+  --surface-hover: #232A26;  /* Survol */
+  --table-head: #26312B;     /* En-tête de tableau */
+  --border: #2F3632;         /* Bordures des surfaces */
+  --border-field: #58615C;   /* Bordure des champs (3:1) */
+  --text: #E3E7E4;           /* Texte courant (14,2:1) */
+  --text-secondary: #B3BAB6; /* Libellés (9,0:1) */
+  --text-muted: #949C97;     /* Aides (6,1:1) */
+  --text-heading: #F2F6F3;   /* Titres */
+  --action: #3FC48F;         /* Fond du bouton principal */
+  --action-ink: #00261A;     /* Texte sur le bouton principal (7,9:1) */
+  --action-hover: #5DDEAD;   /* Survol */
+  --action-text: #5DDEAD;    /* Liens, bouton secondaire */
+  --action-soft: #1E3329;    /* Sélection */
+  --action-soft-border: #2E4D3E; /* Bordure d'une puce de filtre */
+  --focus: #5DDEAD;          /* Anneau de focus */
+  --success: #7CD9AE;        /* OK : texte */
+  --success-bg: #16301F;     /* OK : fond */
+  --success-border: #24503A; /* OK : bordure */
+  --warning: #F2C475;        /* Alerte : texte */
+  --warning-accent: #F2C475; /* Alerte : filets et points */
+  --warning-bg: #33280F;     /* Alerte : fond */
+  --warning-border: #5C4519; /* Alerte : bordure */
+  --danger: #F4A197;         /* Erreur : texte */
+  --danger-hover: #F7B8B0;   /* Erreur : survol */
+  --danger-ink: #3B1D1A;     /* Texte sur le bouton de suppression */
+  --danger-bg: #3B1D1A;      /* Erreur : fond */
+  --danger-border: #6A302A;  /* Erreur : bordure */
+  --info: #9DC1EE;           /* Information : texte */
+  --info-bg: #172A40;        /* Information : fond */
+  --info-border: #294A70;    /* Information : bordure */
+  --data-empty: #2A312D;     /* Case sans objet, grille des graphiques */
+  --overlay: rgba(0, 0, 0, .6); /* Voile */
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, .24); /* Menus, fenêtres */
+  --teal: #59A599;            /* Catégorie 1 : texte sur le fond sombre (0.18.0) */
+  --teal-bg: #17332D;         /* Catégorie 1 : fond */
+  --indigo: #8C8EC1;          /* Catégorie 2 : texte sur le fond sombre (0.18.0) */
+  --indigo-bg: #252939;       /* Catégorie 2 : fond */
+  --plum: #A989AE;            /* Catégorie 3 : texte sur le fond sombre (0.18.0) */
+  --plum-bg: #2F2832;         /* Catégorie 3 : fond */
+  --rose: #CB7D9D;            /* Catégorie 4 : texte sur le fond sombre (0.18.0) */
+  --rose-bg: #3B252D;         /* Catégorie 4 : fond */
+  --cyan: #62A2AF;            /* Catégorie 5 : texte sur le fond sombre (0.18.0) */
+  --cyan-bg: #1B3335;         /* Catégorie 5 : fond */
+  --slate: #8B959D;           /* Catégorie 6 : texte sur le fond sombre (0.18.0) */
+  --slate-bg: #252C2C;        /* Catégorie 6 : fond */
+  --olive: #929A6F;           /* Catégorie 7 : texte sur le fond sombre (0.18.0) */
+  --olive-bg: #29301F;        /* Catégorie 7 : fond */
+  --amber: #AE925D;           /* Catégorie 8 : texte sur le fond sombre (0.18.0) */
+  --amber-cat-bg: #332E1A;    /* Catégorie 8 : fond */
+  color-scheme: dark;
+}
+
+/* Thème Seasonal (0.14.0, revue de Claude Design du 30/10/2026) : theme.js pose data-season="<saison>" et le fond
+   conseillé (data-theme) sur <html>. Seuls l'en-tête, le filet, la pastille, l'avatar, le bouton principal, le repère
+   des tuiles et le motif du fond de page lisent ces jetons : rôles, états, tableaux et champs restent ceux du thème. */
+[data-season="rentree"] {
+  /* @group Rentrée | 1er au 30 sept., saison, fond conseillé clair. */
+  --season-header: radial-gradient(120% 160% at 30% 0%, rgba(255,255,255,.10), transparent 60%), radial-gradient(40% 120% at 80% 100%, rgba(255,255,255,.06), transparent 70%), #24463A; /* En-tête : fond */
+  --season-header-ink: #FFFFFF; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,255,255,.8); /* En-tête : entrées de menu inactives */
+  --season-rule: #D64545; /* Filet sous l'en-tête */
+  --season-rule-h: 4px; /* Hauteur du filet */
+  --season-accent: #D64545; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #B03030; /* Texte d'accent sur le fond de page */
+  --season-soft: #FBEDEA; /* Fond doux (Discret) */
+  --season-page-pattern: linear-gradient(rgba(70,110,190,.06) 1px, transparent 1px) 0 0/100% 8px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #24463A; /* Pastille de la saison : texte et icône */
+  --season-badge: #D64545; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="rentree"] {
+  /* @group Rentrée, sombre | Sur le fond sombre. */
+  --season-accent-text: #F28B82; /* Texte d'accent sur le fond de page */
+  --season-soft: #2E1B1A; /* Fond doux (Discret) */
+}
+[data-season="octobre-rose"] {
+  /* @group Octobre rose | 1er au 24 oct., mois, fond conseillé clair. */
+  --season-header: radial-gradient(70% 180% at 75% 0%, #E8508A, transparent 70%), #B0164F; /* En-tête : fond */
+  --season-header-ink: #FFFFFF; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,255,255,.82); /* En-tête : entrées de menu inactives */
+  --season-rule: #F7B6D2; /* Filet sous l'en-tête */
+  --season-rule-h: 4px; /* Hauteur du filet */
+  --season-accent: #E0457B; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #B0164F; /* Texte d'accent sur le fond de page */
+  --season-soft: #FCE4EE; /* Fond doux (Discret) */
+  --season-page-pattern: repeating-linear-gradient(45deg, rgba(224,69,123,.05) 0 2px, transparent 2px 14px); /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #B0164F; /* Pastille de la saison : texte et icône */
+  --season-badge: #E0457B; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="octobre-rose"] {
+  /* @group Octobre rose, sombre | Sur le fond sombre. */
+  --season-accent-text: #F7A1C4; /* Texte d'accent sur le fond de page */
+  --season-soft: #3A1626; /* Fond doux (Discret) */
+}
+[data-season="halloween"] {
+  /* @group Halloween | 25 oct. au 1er nov., événement, fond conseillé sombre. */
+  --season-header: radial-gradient(circle at 80% 30%, #FFF3D6 0 13px, rgba(255,214,150,.28) 14px 34px, transparent 70px), linear-gradient(180deg, #2C1744, #150A21); /* En-tête : fond */
+  --season-header-ink: #FFB347; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,214,170,.8); /* En-tête : entrées de menu inactives */
+  --season-rule: linear-gradient(90deg,#FF7518,#8E44AD); /* Filet sous l'en-tête */
+  --season-rule-h: 5px; /* Hauteur du filet */
+  --season-accent: #FF7518; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #B4500A; /* Texte d'accent sur le fond de page */
+  --season-soft: #FDEBDD; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(rgba(255,117,24,.07) 1px, transparent 1.6px) 0 0/18px 18px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #150A21; /* Pastille de la saison : texte et icône */
+  --season-badge: #FF7518; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #150A21; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="halloween"] {
+  /* @group Halloween, sombre | Sur le fond sombre. */
+  --season-accent-text: #FFA25C; /* Texte d'accent sur le fond de page */
+  --season-soft: #2A1A2E; /* Fond doux (Discret) */
+}
+[data-season="movember"] {
+  /* @group Movember | 2 au 30 nov., mois, fond conseillé sombre. */
+  --season-header: radial-gradient(60% 160% at 70% 0%, #3A2F27, transparent 70%), #1C1A19; /* En-tête : fond */
+  --season-header-ink: #F2F2F2; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(242,242,242,.75); /* En-tête : entrées de menu inactives */
+  --season-rule: #A0703F; /* Filet sous l'en-tête */
+  --season-rule-h: 5px; /* Hauteur du filet */
+  --season-accent: #A0703F; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #7A5230; /* Texte d'accent sur le fond de page */
+  --season-soft: #F3EAE0; /* Fond doux (Discret) */
+  --season-page-pattern: repeating-linear-gradient(90deg, rgba(160,112,63,.05) 0 1px, transparent 1px 7px); /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #1C1A19; /* Pastille de la saison : texte et icône */
+  --season-badge: #A0703F; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="movember"] {
+  /* @group Movember, sombre | Sur le fond sombre. */
+  --season-accent-text: #D9A877; /* Texte d'accent sur le fond de page */
+  --season-soft: #2A231C; /* Fond doux (Discret) */
+}
+[data-season="noel"] {
+  /* @group Noël | 1er au 25 déc., mois, fond conseillé clair. */
+  --season-header: radial-gradient(70% 180% at 70% 0%, #B52B2B, transparent 70%), #7A1414; /* En-tête : fond */
+  --season-header-ink: #FFFFFF; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,255,255,.82); /* En-tête : entrées de menu inactives */
+  --season-rule: repeating-linear-gradient(135deg,#C62828 0 8px,#FFFFFF 8px 16px); /* Filet sous l'en-tête */
+  --season-rule-h: 6px; /* Hauteur du filet */
+  --season-accent: #1F6B45; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #1F6B45; /* Texte d'accent sur le fond de page */
+  --season-soft: #FBE9E7; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(rgba(198,40,40,.07) 1.2px, transparent 1.8px) 0 0/26px 26px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #7A1414; /* Pastille de la saison : texte et icône */
+  --season-badge: #1F6B45; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+  --season-hat: #E53935; /* Bonnet de l'avatar */
+  --season-hat-trim: #FFFFFF; /* Bonnet de l'avatar : bord et pompon */
+}
+[data-theme="dark"][data-season="noel"] {
+  /* @group Noël, sombre | Sur le fond sombre. */
+  --season-accent-text: #7FD1A6; /* Texte d'accent sur le fond de page */
+  --season-soft: #2B1B1B; /* Fond doux (Discret) */
+}
+[data-season="nouvel-an"] {
+  /* @group Nouvel an | 26 déc. au 6 janv., événement, fond conseillé sombre. */
+  --season-header: linear-gradient(180deg, #070E28, #1A2A5C); /* En-tête : fond */
+  --season-header-ink: #F5E7C1; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(245,231,193,.8); /* En-tête : entrées de menu inactives */
+  --season-rule: linear-gradient(90deg,#8A681B,#F5E7C1 50%,#8A681B); /* Filet sous l'en-tête */
+  --season-rule-h: 5px; /* Hauteur du filet */
+  --season-accent: #D4AF37; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #8A681B; /* Texte d'accent sur le fond de page */
+  --season-soft: #F8F1DC; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(rgba(212,175,55,.08) 1.4px, transparent 2px) 0 0/34px 34px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #070E28; /* Pastille de la saison : texte et icône */
+  --season-badge: #D4AF37; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #1A1A1A; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="nouvel-an"] {
+  /* @group Nouvel an, sombre | Sur le fond sombre. */
+  --season-accent-text: #E8CC7A; /* Texte d'accent sur le fond de page */
+  --season-soft: #1B2440; /* Fond doux (Discret) */
+}
+[data-season="hiver"] {
+  /* @group Hiver | 7 janv. au 5 févr., saison, fond conseillé clair. */
+  --season-header: linear-gradient(180deg, #1B4572, #3671A4); /* En-tête : fond */
+  --season-header-ink: #FFFFFF; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,255,255,.9); /* En-tête : entrées de menu inactives */
+  --season-rule: #9FD0F0; /* Filet sous l'en-tête */
+  --season-rule-h: 4px; /* Hauteur du filet */
+  --season-accent: #3A8FD0; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #1F5F99; /* Texte d'accent sur le fond de page */
+  --season-soft: #E6F1FA; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(rgba(58,143,208,.08) 1.4px, transparent 2px) 0 0/24px 24px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #1B4572; /* Pastille de la saison : texte et icône */
+  --season-badge: #3A8FD0; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="hiver"] {
+  /* @group Hiver, sombre | Sur le fond sombre. */
+  --season-accent-text: #9FD0F0; /* Texte d'accent sur le fond de page */
+  --season-soft: #16263A; /* Fond doux (Discret) */
+}
+[data-season="chandeleur"] {
+  /* @group Chandeleur | 1er au 3 févr., événement, fond conseillé clair. */
+  --season-header: radial-gradient(60% 160% at 72% 0%, #A8682C, transparent 70%), #6B3E17; /* En-tête : fond */
+  --season-header-ink: #FFF1D6; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,241,214,.82); /* En-tête : entrées de menu inactives */
+  --season-rule: linear-gradient(90deg,#F2B544,#FFE29A,#F2B544); /* Filet sous l'en-tête */
+  --season-rule-h: 5px; /* Hauteur du filet */
+  --season-accent: #E39B2D; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #9A5B10; /* Texte d'accent sur le fond de page */
+  --season-soft: #FDF1DE; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(rgba(227,155,45,.08) 2px, transparent 2.5px) 0 0/28px 28px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #6B3E17; /* Pastille de la saison : texte et icône */
+  --season-badge: #F2B544; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #3A2208; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="chandeleur"] {
+  /* @group Chandeleur, sombre | Sur le fond sombre. */
+  --season-accent-text: #F5C77A; /* Texte d'accent sur le fond de page */
+  --season-soft: #2E2214; /* Fond doux (Discret) */
+}
+[data-season="ski"] {
+  /* @group Ski | 6 févr. au 7 mars, saison, fond conseillé clair. */
+  --season-header: linear-gradient(180deg, #0B3D91, #3C6DB3); /* En-tête : fond */
+  --season-header-ink: #FFFFFF; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,255,255,.9); /* En-tête : entrées de menu inactives */
+  --season-rule: linear-gradient(90deg,#2E9E4F 0 25%,#1E6FD9 25% 50%,#D62828 50% 75%,#111111 75%); /* Filet sous l'en-tête */
+  --season-rule-h: 5px; /* Hauteur du filet */
+  --season-accent: #1E6FD9; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #1A5DB8; /* Texte d'accent sur le fond de page */
+  --season-soft: #E7EEFA; /* Fond doux (Discret) */
+  --season-page-pattern: repeating-linear-gradient(135deg, rgba(11,61,145,.035) 0 14px, transparent 14px 28px); /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #0B3D91; /* Pastille de la saison : texte et icône */
+  --season-badge: #1E6FD9; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="ski"] {
+  /* @group Ski, sombre | Sur le fond sombre. */
+  --season-accent-text: #8DB8F5; /* Texte d'accent sur le fond de page */
+  --season-soft: #14213A; /* Fond doux (Discret) */
+}
+[data-season="printemps"] {
+  /* @group Printemps | 8 mars au 20 juin, saison, fond conseillé clair. */
+  --season-header: linear-gradient(180deg, #FFDCE7, #FFF4F7); /* En-tête : fond */
+  --season-header-ink: #6B1F3A; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(107,31,58,.8); /* En-tête : entrées de menu inactives */
+  --season-rule: linear-gradient(90deg,#E87FA0,#7BC47F); /* Filet sous l'en-tête */
+  --season-rule-h: 4px; /* Hauteur du filet */
+  --season-accent: #3E8E4F; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #2F7A40; /* Texte d'accent sur le fond de page */
+  --season-soft: #EEF7EE; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(rgba(232,127,160,.10) 2px, transparent 2.5px) 0 0/34px 34px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .75); /* Pastille de la saison : fond */
+  --season-chip-ink: #6B1F3A; /* Pastille de la saison : texte et icône */
+  --season-badge: #3E8E4F; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="printemps"] {
+  /* @group Printemps, sombre | Sur le fond sombre. */
+  --season-accent-text: #8FD69C; /* Texte d'accent sur le fond de page */
+  --season-soft: #1A2B1D; /* Fond doux (Discret) */
+}
+[data-season="paques"] {
+  /* @group Pâques | Pâques, une semaine avant au lendemain, événement, fond conseillé clair. */
+  --season-header: linear-gradient(180deg, #FFEFA8, #FFF9DE); /* En-tête : fond */
+  --season-header-ink: #4A2F7A; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(74,47,122,.8); /* En-tête : entrées de menu inactives */
+  --season-rule: linear-gradient(90deg,#B9A3E3 0 33%,#FFD95A 33% 66%,#9ED9C3 66%); /* Filet sous l'en-tête */
+  --season-rule-h: 5px; /* Hauteur du filet */
+  --season-accent: #7E5BC2; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #5E3FA0; /* Texte d'accent sur le fond de page */
+  --season-soft: #F1ECFA; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(ellipse 4px 6px at center, rgba(185,163,227,.16) 96%, transparent) 0 0/40px 40px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .75); /* Pastille de la saison : fond */
+  --season-chip-ink: #4A2F7A; /* Pastille de la saison : texte et icône */
+  --season-badge: #7E5BC2; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="paques"] {
+  /* @group Pâques, sombre | Sur le fond sombre. */
+  --season-accent-text: #C9B5F0; /* Texte d'accent sur le fond de page */
+  --season-soft: #241C33; /* Fond doux (Discret) */
+}
+[data-season="rg"] {
+  /* @group Roland-Garros | dernier dimanche de mai, une semaine autour, événement, fond conseillé clair. */
+  --season-header: linear-gradient(transparent 0 80%, rgba(255,255,255,.7) 80% calc(80% + 2px), transparent 0), radial-gradient(60% 140% at 70% 0%, rgba(255,190,140,.35), transparent 70%), radial-gradient(rgba(0,0,0,.1) 1px, transparent 1.5px) 0 0/5px 5px, linear-gradient(180deg, #B2502C, #A9431F); /* En-tête : fond */
+  --season-header-ink: #FFFFFF; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,255,255,.9); /* En-tête : entrées de menu inactives */
+  --season-rule: linear-gradient(#FFFFFF 0 2px,#00503C 2px); /* Filet sous l'en-tête */
+  --season-rule-h: 6px; /* Hauteur du filet */
+  --season-accent: #00503C; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #00503C; /* Texte d'accent sur le fond de page */
+  --season-soft: #F8E6DF; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(rgba(181,72,42,.07) 1px, transparent 1.5px) 0 0/6px 6px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #A9431F; /* Pastille de la saison : texte et icône */
+  --season-badge: #D8F04A; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #1A1A1A; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="rg"] {
+  /* @group Roland-Garros, sombre | Sur le fond sombre. */
+  --season-accent-text: #6FCFA8; /* Texte d'accent sur le fond de page */
+  --season-soft: #2E1C16; /* Fond doux (Discret) */
+}
+[data-season="ete"] {
+  /* @group Été | 21 juin au 31 août, saison, fond conseillé clair. */
+  --season-header: radial-gradient(circle at 86% 30%, rgba(255,214,0,.55), transparent 60px), linear-gradient(180deg, #0071B4, #00759C); /* En-tête : fond */
+  --season-header-ink: #FFFFFF; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,255,255,.9); /* En-tête : entrées de menu inactives */
+  --season-rule: #FFC300; /* Filet sous l'en-tête */
+  --season-rule-h: 5px; /* Hauteur du filet */
+  --season-accent: #FFC300; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #8A5300; /* Texte d'accent sur le fond de page */
+  --season-soft: #FFF5D6; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(circle at 50% 100%, transparent 7px, rgba(0,105,168,.05) 8px 9px, transparent 10px) 0 0/22px 11px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #0071B4; /* Pastille de la saison : texte et icône */
+  --season-badge: #FFC300; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #1A1A1A; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="ete"] {
+  /* @group Été, sombre | Sur le fond sombre. */
+  --season-accent-text: #FFD166; /* Texte d'accent sur le fond de page */
+  --season-soft: #2E2610; /* Fond doux (Discret) */
+}
+[data-season="fete-musique"] {
+  /* @group Fête de la musique | 19 au 22 juin, événement, fond conseillé sombre. */
+  --season-header: radial-gradient(35% 170% at 58% 0%, rgba(255,61,139,.5), transparent 70%), radial-gradient(35% 170% at 84% 0%, rgba(61,220,255,.4), transparent 70%), #140A28; /* En-tête : fond */
+  --season-header-ink: #FFFFFF; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,255,255,.8); /* En-tête : entrées de menu inactives */
+  --season-rule: linear-gradient(90deg,#FF3D8B,#FFC93C,#3DDCFF,#9D5CFF); /* Filet sous l'en-tête */
+  --season-rule-h: 5px; /* Hauteur du filet */
+  --season-accent: #FF3D8B; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #C2185B; /* Texte d'accent sur le fond de page */
+  --season-soft: #FCE4F0; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(rgba(157,92,255,.07) 1.5px, transparent 2px) 0 0/20px 20px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #140A28; /* Pastille de la saison : texte et icône */
+  --season-badge: #FF3D8B; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="fete-musique"] {
+  /* @group Fête de la musique, sombre | Sur le fond sombre. */
+  --season-accent-text: #FF8FBF; /* Texte d'accent sur le fond de page */
+  --season-soft: #2A1838; /* Fond doux (Discret) */
+}
+[data-season="14-juillet"] {
+  /* @group 14 juillet | 12 au 15 juil., événement, fond conseillé clair. */
+  --season-header: linear-gradient(180deg, #071C4D, #1C3F8A); /* En-tête : fond */
+  --season-header-ink: #FFFFFF; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(255,255,255,.82); /* En-tête : entrées de menu inactives */
+  --season-rule: linear-gradient(90deg,#0055A4 0 33.3%,#FFFFFF 33.3% 66.6%,#EF4135 66.6%); /* Filet sous l'en-tête */
+  --season-rule-h: 6px; /* Hauteur du filet */
+  --season-accent: #EF4135; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #C62828; /* Texte d'accent sur le fond de page */
+  --season-soft: #E8EEF8; /* Fond doux (Discret) */
+  --season-page-pattern: radial-gradient(rgba(239,65,53,.06) 1.5px, transparent 2px) 0 0/24px 24px; /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .95); /* Pastille de la saison : fond */
+  --season-chip-ink: #071C4D; /* Pastille de la saison : texte et icône */
+  --season-badge: #EF4135; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="14-juillet"] {
+  /* @group 14 juillet, sombre | Sur le fond sombre. */
+  --season-accent-text: #FF8A80; /* Texte d'accent sur le fond de page */
+  --season-soft: #141F38; /* Fond doux (Discret) */
+}
+[data-season="tour"] {
+  /* @group Tour de France | 1er samedi de juillet et 22 jours, mois, fond conseillé clair. */
+  --season-header: linear-gradient(180deg, #FFDE59, #FFC700); /* En-tête : fond */
+  --season-header-ink: #1A1A1A; /* En-tête : texte, icônes, menu actif */
+  --season-header-muted: rgba(26,26,26,.78); /* En-tête : entrées de menu inactives */
+  --season-rule: radial-gradient(#D7141A 2.6px, transparent 3px) 0 -1px/10px 10px, #FFFFFF; /* Filet sous l'en-tête */
+  --season-rule-h: 8px; /* Hauteur du filet */
+  --season-accent: #D7141A; /* Repère des tuiles, pastille de l'avatar, moustaches (décor) */
+  --season-accent-text: #B30F14; /* Texte d'accent sur le fond de page */
+  --season-soft: #FFF8D6; /* Fond doux (Discret) */
+  --season-page-pattern: repeating-linear-gradient(115deg, rgba(255,209,0,.08) 0 10px, transparent 10px 20px); /* Motif du fond de page (Festif) */
+  --season-chip: rgba(255, 255, 255, .75); /* Pastille de la saison : fond */
+  --season-chip-ink: #1A1A1A; /* Pastille de la saison : texte et icône */
+  --season-badge: #D7141A; /* Pastille de l'avatar : fond */
+  --season-badge-ink: #FFFFFF; /* Pastille de l'avatar : icône */
+}
+[data-theme="dark"][data-season="tour"] {
+  /* @group Tour de France, sombre | Sur le fond sombre. */
+  --season-accent-text: #FF8A8E; /* Texte d'accent sur le fond de page */
+  --season-soft: #2E2A12; /* Fond doux (Discret) */
+}

@@ -1,0 +1,126 @@
+/* ITO Production Service Management's own styles, over the kit UI BNP (static/ui): no colour or size written by hand, the tokens of the kit
+   (var(--x)) everywhere. Taken from GovCo for the screens of lot 1 (People, Audit, Logs, Data copy, No access); the
+   alignment of the tables is the kit's (figures at the right), not GovCo's own. Breakpoint of ITO Production Service Management besides the
+   kit's: 900 px (the facts of a report stack). */
+
+/* A list with many columns lets its cells wrap on a wide screen; below that it scrolls sideways inside its card */
+.card-scroll { overflow-x: auto; }
+.narrow { max-width: 560px; }
+.pre-line { white-space: pre-line; }
+.row-skipped td { background: var(--surface-page); color: var(--text-muted); }
+
+/* The audit read as sentences: the sentence takes the room, the values keep theirs */
+.table-audit th:nth-child(3) { width: 34%; }
+.table-audit th:nth-child(4), .table-audit th:nth-child(5) { width: 14%; }
+/* the bar of filters of the Audit (.filters of the kit) is alone in its card */
+.card > .filters:last-child { margin-bottom: 0; }
+/* Audit: the last check of the journal and Check now, on one line next to the title */
+.journal-check { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+/* People: the roles as badges on one line, the form in a window */
+.table-people td { vertical-align: middle; }
+.table-middle td { vertical-align: middle; }
+.role-badge { margin: 0 var(--space-1) var(--space-1) 0; }
+.people-roles { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.people-roles legend { font-size: var(--fs-13); color: var(--text-secondary); padding: 0; margin-bottom: var(--space-2); }
+.people-form { text-align: left; }
+.people-form .checks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.stack-form .checks label { flex-direction: row; align-items: center; gap: var(--space-2); font-size: var(--fs-14); color: var(--text); }
+
+.user-menu-sso { font-size: var(--fs-13); color: var(--text); overflow-wrap: anywhere; }
+.user-menu-section > a { font-size: var(--fs-13); }
+
+/* Data copy: what the copy says, read as facts over the table of what it changes */
+.load-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); font-size: var(--fs-13); }
+.load-facts dt { color: var(--text-secondary); font-weight: var(--fw-semibold); }
+.load-facts dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 900px) { .load-facts { grid-template-columns: 1fr; gap: var(--space-1); } }
+
+/* A window opened in a frame over its list (GovCo): the frame covers the screen and lets it show through, the window
+   inside draws its veil as on its own page; the page in the frame has no background of its own */
+dialog.frame-window { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; overflow: hidden; }
+dialog.frame-window::backdrop { background: transparent; }
+.frame-window iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+html.embedded, html.embedded body { background: transparent; }
+
+/* No access to ITO Production Service Management (as in GovCo): one card in the middle, a lock, the words, what the SSO said in a frame,
+   and the way to ask */
+.no-access { max-width: 520px; margin: var(--space-6) auto; padding: var(--space-6); text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.no-access-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-full);
+  background: var(--danger-bg); color: var(--danger); }
+.no-access .page-title { margin: 0; }
+.no-access-text { margin: 0; color: var(--text-secondary); }
+.no-access-facts { width: 100%; margin: var(--space-2) 0; padding: var(--space-3) var(--space-4); text-align: left;
+  border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-hover); }
+.no-access-facts > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-1) 0; }
+.no-access-facts dt { color: var(--text-muted); font-size: var(--fs-13); }
+.no-access-facts dd { margin: 0; font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
+
+/* Every page: nothing drawn until the kit has arranged it (quiet.js) */
+html.psm-quiet body { visibility: hidden; }
+
+/* Every page: the wheel while a page comes (quiet.js), on the root since the body may be hidden or not yet there */
+html.psm-loading::after { content: "Loading..."; position: fixed; z-index: 2147483000; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  padding: calc(var(--space-7) + var(--space-4)) var(--space-6) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--surface); box-shadow: var(--shadow-2); color: var(--text); font-size: var(--fs-14); font-weight: var(--fw-semibold);
+  visibility: visible; animation: psm-wheel-in .15s .2s both; }
+html.psm-loading::before { content: ""; position: fixed; z-index: 2147483001; top: 50%; left: 50%; width: var(--space-6); height: var(--space-6);
+  margin: calc(-1 * var(--space-6)) 0 0 calc(-1 * var(--space-6) / 2); box-sizing: border-box; border: var(--space-1) solid var(--border);
+  border-top-color: var(--action); border-radius: var(--radius-full); visibility: visible;
+  animation: psm-wheel-in .15s .2s both, psm-wheel-turn .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { html.psm-loading::before { animation: psm-wheel-in .15s .2s both; } }
+@keyframes psm-wheel-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes psm-wheel-turn { to { transform: rotate(360deg); } }
+
+/* Logs: the trace of an error folded under its message, read as it was written */
+.log-trace { margin-top: var(--space-1); }
+.log-trace pre { margin: var(--space-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-12); }
+.table-logs td.cell-text { min-width: 320px; }
+
+/* The second line of a cell or of an item: smaller, quieter, under the first */
+.sub { display: block; font-size: var(--fs-12); color: var(--text-muted); font-weight: var(--fw-regular); }
+
+/* lot 102: the search of a perimeter on the People screen of the kit 0.24.0 keeps to its column (320px of the kit, +25px at 1024) */
+fieldset[data-droits-dims] .input-search { max-width: 100%; }
+
+/* Lot 3, Contracts and Budget (as on HC Monitoring): the bars of the views and of the levels over the grid, the rows in
+   cascade, each level indented under the one above it; a level folds and unfolds the rows under it (app.js, "trees") */
+.tree-card { padding: 0; overflow: hidden; }
+.tree-filters { margin: 0; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.tree-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4);
+  background: var(--surface-hover); border-bottom: 1px solid var(--border); }
+.tree-bar-label { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-secondary); }
+.tree-bar-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-12); }
+.tree-bar-end .btn { flex-shrink: 0; } /* lot 7: a field beside a button never squeezes the button (Pivot: Keep this pivot) */
+.tree-add-form { display: contents; }
+.tree-level { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--grid-chip-h);
+  padding: 0 var(--space-1) 0 calc(var(--space-2) + var(--space-1) / 2); border: 1px solid var(--border-field); border-radius: var(--radius-full);
+  background: var(--surface); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-heading); cursor: grab; white-space: nowrap; }
+.tree-level .datagrid-chip-remove:hover { text-decoration: none; background: var(--surface-page); }
+.tree-level.tree-dragging { opacity: .5; }
+.tree-level.tree-drop-before { box-shadow: calc(-1 * var(--space-1) + 1px) 0 0 var(--action); }
+.tree-level.tree-drop-after { box-shadow: calc(var(--space-1) - 1px) 0 0 var(--action); }
+.tree-sep { color: var(--text-muted); font-size: var(--fs-13); }
+.tree-add-level { height: var(--grid-chip-h); padding: 0 var(--space-2); border: 1px dashed var(--border-field); border-radius: var(--radius-full);
+  background: var(--surface); font: inherit; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--action-text); }
+.tree-frame { margin: 0; }
+.tree-grid { margin: 0; }
+.tree-grid tr[data-folded] { display: none; }
+.tree-grid th.tree-name { font-weight: var(--fw-regular); text-align: left; min-width: 280px; }
+.tree-cell { display: flex; align-items: flex-start; gap: calc(var(--space-1) * 1.5); padding-left: calc(var(--space-4) * var(--depth, 0)); }
+.tree-label { font-weight: var(--fw-semibold); color: var(--text-heading); overflow-wrap: anywhere; }
+.tree-leaf .tree-label { font-weight: var(--fw-regular); color: var(--text); }
+.tree-leaf .tree-cell { padding-left: calc(var(--space-4) * var(--depth, 0) + var(--space-5)); }
+.tree-toggle { flex: none; width: var(--space-5); height: var(--space-5); padding: 0; border: 1px solid var(--border-field); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text-secondary); font: inherit; font-size: var(--fs-13); line-height: 1; cursor: pointer; }
+.tree-toggle:hover { color: var(--text-heading); border-color: var(--action); }
+.tree-grid tr.tree-folding { cursor: pointer; }
+.tree-group-0 > * { background: var(--surface-hover); }
+.tree-grid .tree-total > * { font-weight: var(--fw-semibold); border-top: 1px solid var(--border); }
+.tree-head-group th { text-align: center; border-bottom: 1px solid var(--border); }
+
+/* Lot 4: the parts of a window of entries (line of the budget, contract of the tool) stand apart */
+.drawer-body > .card-title { margin-top: var(--space-6); }
+.drawer-body > .card-title:first-child { margin-top: 0; }

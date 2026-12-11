@@ -1,0 +1,75 @@
+{#- The grids of Contracts and Budget (lot 3), as on HC Monitoring: the views read every day in one click, the levels the
+    rows are grouped by (chips dragged to reorder, removed by their cross, added from the list), the folding rows. -#}
+
+{% macro views_bar(views) -%}
+<div class="tree-bar"><span class="tree-bar-label">Views</span><div class="segmented" aria-label="Views">
+  {% for label, href, on in views %}<a href="{{ href }}" class="{{ 'active' if on }}"{% if on %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div></div>
+{%- endmacro %}
+
+{% macro levels_bar(levels, action, table_id) -%}
+<div class="tree-bar" data-levels>
+  <span class="tree-bar-label">Group rows by</span>
+  {% for c in levels.chips %}{% if not loop.first %}<span class="tree-sep" aria-hidden="true">&rsaquo;</span>{% endif %}
+  <span class="tree-level" draggable="true" tabindex="0" data-level="{{ c.dim }}" title="Drag to change the order (or Alt + arrow)">{{ c.label }}<a class="datagrid-chip-remove" href="{{ c.remove }}" aria-label="Remove {{ c.label }}">&times;</a></span>
+  {% else %}<span class="tree-bar-label">nothing, one row after the other</span>{% endfor %}
+  {% if levels.adds %}<form method="get" action="{{ action }}" class="tree-add-form" data-autosubmit>
+    {% for name, value in levels.carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <select class="tree-add-level" name="by" aria-label="Add a level"><option value="{{ levels.by }}">+ Add a level</option>
+      {% for value, label in levels.adds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></form>{% endif %}
+  <div class="tree-bar-end">
+    <button type="button" class="btn btn-ghost btn-sm" data-unfold-all="{{ table_id }}" hidden>Unfold all</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-fold-all-of="{{ table_id }}" hidden>Fold all</button>
+  </div>
+</div>
+{%- endmacro %}
+
+{#- The attributes of a row of the cascade: its key and its parent; a row under the first level opens folded -#}
+{% macro row_attrs(n) -%}
+data-key="{{ n.key }}"{% if n.parent %} data-parent="{{ n.parent }}" data-folded{% endif %} class="{{ 'tree-leaf' if n.leaf else 'tree-group tree-group-' ~ ([n.depth, 3]|min) }}"
+{%- endmacro %}
+
+{#- The first cell of a group: its chevron, its value, the level it belongs to, its number of rows -#}
+{% macro group_name(n, unit='rows') -%}
+<th scope="row" class="tree-name" style="--depth: {{ n.depth }}"><span class="tree-cell">
+  <button type="button" class="tree-toggle" data-toggle="{{ n.key }}" aria-expanded="false" aria-label="Unfold {{ n.label }}" hidden>+</button>
+  <span><span class="tree-label">{{ n.label }}</span><span class="sub">{{ n.dim }} &middot; {{ n.count }} {{ unit }}</span></span></span></th>
+{%- endmacro %}
+
+{#- Lot 4: what every change says besides its values (EX-070), and the fields a form of a window carries -#}
+{% macro why_fields(required=True) -%}
+<label class="field"><span class="{{ 'field-required' if required }}">Requested by</span><input class="input" name="requested_by" maxlength="200"{{ ' required' if required }}></label>
+<label class="field"><span class="{{ 'field-required' if required }}">Action done</span><input class="input" name="action" maxlength="500"{{ ' required' if required }}></label>
+<label class="field wide"><span>Link of the mail of the request</span><input class="input" type="url" name="mail_link" maxlength="1000" placeholder="https://"></label>
+{%- endmacro %}
+
+{% macro carried_fields(back, window) -%}
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="window" value="{{ window }}">
+{%- endmacro %}
+
+{% macro history_list(steps) -%}
+{% if steps %}<table class="table table-middle" aria-label="History">
+  <thead><tr><th scope="col" data-type="date">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Why</th></tr></thead>
+  <tbody>{% for s in steps %}<tr><td data-type="date">{{ s.at|moment }}</td><td>{{ s.by }}</td><td>{{ s.what }}</td>
+    <td>{% if s.requested_by %}Asked by {{ s.requested_by }}{% endif %}{% if s.action %}<span class="sub">{{ s.action }}</span>{% endif %}{% if s.mail_link %}<a class="sub" href="{{ s.mail_link }}" target="_blank" rel="noopener">The mail</a>{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+{% else %}<p class="muted">Nothing changed in the tool yet.</p>{% endif %}
+{%- endmacro %}
+
+{#- Lot 6: the views of the budget, each keeping the exercise shown -#}
+{% macro budget_tabs(tabs) -%}
+<nav class="tabs" aria-label="Views of the budget">
+  {% for label, href, on in tabs %}<a href="{{ href }}" class="{{ 'active' if on }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{%- endmacro %}
+
+{#- Lot 11: the fields added by the BPE, to fill in a window -#}
+{% macro custom_inputs(fields) -%}
+{% for f in fields %}<label class="field"><span>{{ f.label }}</span>
+  {%- if f.kind == 'choice' %}<select class="input" name="{{ f.name }}"><option value="">Not said</option>
+    {% for c in f.choices %}<option value="{{ c }}"{{ ' selected' if c == f.value }}>{{ c }}</option>{% endfor %}
+    {% if f.value and f.value not in f.choices %}<option value="{{ f.value }}" selected>{{ f.value }}</option>{% endif %}</select>
+  {%- elif f.kind == 'date' %}<input class="input" type="date" name="{{ f.name }}" value="{{ f.value }}">
+  {%- elif f.kind == 'number' %}<input class="input" name="{{ f.name }}" inputmode="decimal" value="{{ f.value }}">
+  {%- else %}<input class="input" name="{{ f.name }}" maxlength="500" value="{{ f.value }}">{% endif %}</label>
+{% endfor %}
+{%- endmacro %}

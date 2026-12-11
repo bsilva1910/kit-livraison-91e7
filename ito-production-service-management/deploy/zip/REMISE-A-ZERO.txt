@@ -1,0 +1,39 @@
+ITO Production Service Management - remettre la base à zéro sur le serveur
+==============================================
+
+Seulement hors production (ENVIRONMENT=DEV) : la commande est refusée en production.
+
+Ce qui se passe : la base de ITO Production Service Management (ito_production_service_management.db, dans le volume ito-production-service-management-data) est SUPPRIMÉE, avec les fichiers que SQLite
+écrit à côté d'elle (ito_production_service_management.db-wal, ito_production_service_management.db-shm). Au démarrage suivant, ITO Production Service Management crée une base neuve, avec les personnes
+de démonstration. Les copies de sauvegarde (dossier backups du volume) restent.
+
+Dans le dossier où se trouve le docker-compose.yaml de ITO Production Service Management :
+
+1. Arrêter ITO Production Service Management
+
+   docker compose down
+
+2. Supprimer la base
+
+   docker compose run --rm --user 0 --cap-add FOWNER ito-production-service-management reset --yes
+
+   La commande tourne une seule fois en root, avec le seul droit de supprimer les fichiers d'un autre utilisateur :
+   c'est ce qu'il faut quand la base a été posée à la main dans le volume. Elle ne crée rien elle-même.
+   Réponse attendue : « Database deleted (...) », puis « Run as root: the new database is created by the
+   application at its start ».
+
+3. Relancer ITO Production Service Management
+
+   docker compose up -d
+
+4. Vérifier
+
+   docker compose logs --tail 40          la base est créée, puis le serveur web démarre
+   docker compose exec ito-production-service-management ito-production-service-management check  chaque ligne dit ce qui est prêt et ce qui manque
+
+Ensuite, dans l'application (View as, administrateur technique) : Data loading, pour charger le fichier de la banque
+(à partir du lot 4).
+
+Ne jamais copier un fichier ito_production_service_management.db à la main dans le volume : l'application tourne sous l'utilisateur 1000 et ne
+peut pas ouvrir un fichier posé par un autre (au démarrage, elle dit lequel et renvoie à ces consignes). Pour reprendre
+les données d'un poste, passer par les fichiers de Data loading.

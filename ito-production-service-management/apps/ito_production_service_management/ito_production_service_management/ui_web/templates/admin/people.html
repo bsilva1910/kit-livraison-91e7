@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+{% import "bnp_ui/droits.html" as droits %}
+{# People on the standard screen of the kit (droits partagés, 10/12/2026): the same rights IA Project Hub reads and
+   changes through /health/droits (services/rights.py). Lot 8: a Beneficiary has its Regent codes, a Service Owner its services. Tech Admin is
+   never given here: TECH_ADMINS alone, shown under the list. #}
+{% block content %}
+{{ droits.people_screen(catalogue, holders, person=person, values_url=values_url, csrf=csrf, csrf_name='csrf',
+                        open_url=base ~ '/admin/people/open', grant_url=base ~ '/admin/people/grant',
+                        revoke_url=base ~ '/admin/people/revoke') }}
+<section class="card">
+  <h2 class="card-title">Tech Admin</h2>
+  <p class="note">Given by the setting TECH_ADMINS of the server alone, never here nor from IA Project Hub.</p>
+  {% if fixed %}<p>{% for login in fixed %}<span class="code">{{ login }}</span>{{ ', ' if not loop.last }}{% endfor %}</p>
+  {% else %}<p class="muted">Nobody is named in TECH_ADMINS.</p>{% endif %}
+</section>
+{% endblock %}

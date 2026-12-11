@@ -1,0 +1,111 @@
+{# Macros of the kit (0.8.0, from GovCo, 10/10/2026; the data grid like AG Grid in 0.9.0), for the Jinja templates of an application:
+     {% import "bnp_ui/kit.html" as kit %}
+   the folder is given by bnp_ui.templates_dir(), added to the folders of the templates of the application.
+   The screens are in English; the behaviour is in theme.js. #}
+
+{# One line in a cell, cut with an ellipsis, whole on hover: a long name never makes a row taller #}
+{% macro line(text) -%}<span class="cell-line" title="{{ text }}">{{ text }}</span>{%- endmacro %}
+
+{# The bar above a data grid: a search, a list for each column worth narrowing (its name greyed until a value is
+   chosen, never "All"), Group by, Clear filters (always there, the height of the lists), Columns at the right end.
+   search: placeholder of the search, or none; search_col: the column searched, "*" for every column (and the
+   data-search of each line); lists: [(column, label)], or (column, label, True) for a list of long values
+   (.filter-wide); groups: [(column, label)]. A link that names what to show: data-datagrid-preset on the table.
+   features (0.10.0): the functions of the grid, when the table does not say them in its data-datagrid: a level
+   (list, work, full) then +function or -function ('work +move'); without it, the functions of 0.9. The filters at
+   work as chips, Compact / Comfortable and, when asked by a level, Columns are added by theme.js. #}
+{% macro grid_bar(table, search=None, lists=(), groups=(), columns=False, search_col=0, features=None) -%}
+  <div class="datagrid-bar"{% if features %} data-datagrid-bar="{{ table }}" data-datagrid-features="{{ features }}"{% endif %}>
+    {% if search %}<input class="input input-search" type="search" data-datagrid-filter="{{ table }}" data-col="{{ search_col }}" placeholder="{{ search }}" aria-label="{{ search }}">{% endif %}
+    {% for item in lists %}<select class="input{% if item|length > 2 and item[2] %} filter-wide{% endif %}" data-datagrid-filter="{{ table }}" data-col="{{ item[0] }}" aria-label="{{ item[1] }}"><option value="">{{ item[1] }}</option></select>{% endfor %}
+    {% if groups %}<select class="input" data-datagrid-group="{{ table }}" aria-label="Group by"><option value="">Group by</option>
+      {% for col, label in groups %}<option value="{{ col }}">Group by {{ label }}</option>{% endfor %}</select>{% endif %}
+    <button type="button" class="btn btn-secondary" data-datagrid-clear="{{ table }}" disabled>Clear filters</button>
+    {% if columns %}<span class="datagrid-columns"><button type="button" class="btn btn-secondary" data-datagrid-columns="{{ table }}" aria-haspopup="dialog">Columns</button></span>{% endif %}
+  </div>
+{%- endmacro %}
+
+{# The title of a column of a data grid. theme.js adds its sort icon and its funnel (0.9.0): a click on the title sorts
+   (ascending, descending, none; Shift + click adds the column to the sort), the funnel opens its filter ("Contains",
+   boxes for kind='list', At least / At most for a number); the title can be dragged to move the column and its right
+   edge to resize it. kind: text, number or list (what the filter offers). type (0.10.0): what the column holds, and so
+   its alignment: text, code, date, number, delta, status, bool, actions; without it, kind='number' gives number and
+   the others leave the alignment to the th (.right, .num, .center, aliases until 1.0). theme.js puts the type on the
+   th and on every cell of the column. Units go in the title: 'Amount (EUR)', 'Workload (FTE)'. #}
+{% macro col(index, label, kind='text', type=None) -%}
+{%- set typed = type or ('number' if kind == 'number' else None) -%}
+<button type="button" class="datagrid-col" data-col="{{ index }}" data-kind="{{ kind }}"{% if typed %} data-type="{{ typed }}"{% endif %}>{{ label }}</button>
+{%- endmacro %}
+
+{# A yes / no cell (type bool): a tick in the colour of the actions, or a dash; the word is its name for a screen reader
+   (never .sr-only in a cell: placed absolutely, it can widen a page that scrolls). The td gives data-sort="Yes" or "No"
+   for the sort (Yes first) and the filter. #}
+{% macro yes_no(value) -%}
+{% if value %}<span class="cell-yes" role="img" aria-label="Yes" title="Yes"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% else %}<span class="cell-no" role="img" aria-label="No" title="No">&minus;</span>{% endif %}
+{%- endmacro %}
+
+{# A change (type delta): the sign always written, with the true minus sign (U+2212); coloured only when its sense is
+   known: good=True when a rise is good, False when a rise is bad, None (default) for no colour. text: the figure as the
+   application writes it, without its sign (4.2%); value: the number, for the sign and the colour. #}
+{% macro delta(value, text, good=None) -%}
+{%- set sign = '+' if value > 0 else ('−' if value < 0 else '') -%}
+{%- set tone = '' if good is none or value == 0 else (' cell-delta-good' if (value > 0) == good else ' cell-delta-bad') -%}
+<span class="cell-delta{{ tone }}">{{ sign }}{{ text }}</span>
+{%- endmacro %}
+
+{# The head of a window: its title and Close at the top (Bruno, 08/10/2026) #}
+{% macro window_head(id, title) -%}
+<div class="drawer-head"><h2 id="{{ id }}-title">{{ title }}</h2>
+  <button type="button" class="btn btn-ghost" data-dialog-close>Close</button></div>
+{%- endmacro %}
+
+{# Delete for good (GovCo, 08/10/2026): a red button at the left of the buttons of a window, and a second window that
+   warns it cannot be undone. The second window stands outside the form of the first (forms do not nest). #}
+{% macro delete_button(target, label='Delete') -%}
+<button type="button" class="btn btn-danger form-delete" data-dialog-open="{{ target }}">{{ label }}</button>
+{%- endmacro %}
+{% macro delete_window(target, action, title, consequence, csrf=None, csrf_name='csrf', note=None) %}
+<dialog class="modal" id="{{ target }}" aria-labelledby="{{ target }}-title">
+  <form method="post" action="{{ action }}">
+    {{ window_head(target, 'Delete ' ~ title ~ '?') }}
+    <div class="drawer-body stack-form">
+      {% if csrf %}<input type="hidden" name="{{ csrf_name }}" value="{{ csrf }}">{% endif %}
+      <div class="alert alert-danger"><strong>Warning: this cannot be undone.</strong> {{ consequence }}</div>
+      {% if note %}<p class="small muted">{{ note }}</p>{% endif %}
+      <div class="form-actions"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button class="btn btn-danger">Delete for good</button></div>
+    </div>
+  </form>
+</dialog>
+{% endmacro %}
+
+{# Choose a file: a button; choosing the file sends the form, or, with name=True, shows its name and waits.
+   kind: btn-secondary, or btn when it is the principal button of its zone ("Load file"); multiple=True takes several
+   files (their names shown, separated by commas) #}
+{% macro file_pick(label='Choose a file', field='file', accept=None, name=False, kind='btn-secondary', required=False, multiple=False) -%}
+<label class="btn{% if kind != 'btn' %} {{ kind }}{% endif %} file-pick"{% if name %} data-file-name{% endif %}>{{ label }}<input type="file" name="{{ field }}"{% if accept %} accept="{{ accept }}"{% endif %}{% if multiple %} multiple{% endif %}{% if required %} required{% endif %}></label>{% if name %} <span class="file-pick-name"></span>{% endif %}
+{%- endmacro %}
+
+{# Clear filters of a bar read by the server: always there, the height of the fields; a link when something is
+   filtered, greyed otherwise #}
+{% macro clear_filters(href, active) -%}
+{% if active %}<a class="btn btn-secondary" href="{{ href }}">Clear filters</a>{% else %}<button type="button" class="btn btn-secondary" disabled>Clear filters</button>{% endif %}
+{%- endmacro %}
+
+{# The pages of a list paged by the server (a journal, a viewer of raw data): First, Previous, Next, Last, always
+   there, greyed where they lead nowhere. query: the parameters of the page, ending with "&" (or empty). #}
+{% macro pager(page, pages, query='', text='') -%}
+<div class="pager">
+  <span class="muted">{{ text or 'Page %d of %d' % (page, pages) }}</span>
+  {% for label, target, off in (('First', 1, page <= 1), ('Previous', page - 1, page <= 1),
+                                ('Next', page + 1, page >= pages), ('Last', pages, page >= pages)) -%}
+  {% if off %}<a class="btn btn-sm disabled" aria-disabled="true">{{ label }}</a>{% else %}<a class="btn btn-sm" href="?{{ query }}page={{ target }}">{{ label }}</a>{% endif %}
+  {% endfor -%}
+</div>
+{%- endmacro %}
+
+{# The badge of the account (0.23.0): the initials, or a head in their place (head: the address of its image, "" for none),
+   the initials then still read by a screen reader. large: the badge inside the menu. #}
+{% macro avatar(initials, head='', large=False) -%}
+<span class="avatar{% if large %} avatar-lg{% endif %}{% if head %} avatar-drawn{% endif %}">{% if head %}<img class="avatar-head" src="{{ head }}" alt=""><span class="sr-only">{{ initials }}</span>{% else %}{{ initials }}{% endif %}</span>
+{%- endmacro %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% block title %}Audit{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+  </div>
+  <form method="post" action="{{ base }}/admin/audit/check" class="journal-check">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if chain %}
+    <span class="badge {{ 'badge-success' if chain.intact else 'badge-danger' }}" title="{{ chain.sealed }} line(s) sealed{% if not chain.intact %}: {{ chain.reason }}{% endif %}">{{ 'Journal intact' if chain.intact else 'Journal altered' }}</span>
+    <span class="small muted">checked {{ chain.at|moment }}</span>
+    {% else %}
+    <span class="badge badge-neutral">Journal not checked yet</span>
+    {% endif %}
+    <button type="submit" class="btn btn-secondary btn-sm">Check now</button>
+  </form>
+</div>
+
+<section class="card">
+  {# the bar of filters of the kit: each list says its column, greyed until chosen; a list or the box applies at once,
+     the search on Enter; Clear filters always there, the height of the fields #}
+  {% set filtered = topic or actor or q or automatic %}
+  <form method="get" class="filters" data-autosubmit>
+    <select class="input" name="topic" aria-label="Topic">
+      <option value="">Topic</option>
+      {% for key, label in topics.items() %}<option value="{{ key }}"{% if key == topic %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select class="input" name="actor" aria-label="Who">
+      <option value="">Who</option>
+      {% for p in people %}<option value="{{ p.login }}"{% if p.login == actor %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select>
+    <input class="input input-search" type="search" name="q" value="{{ q }}" placeholder="Person, file" aria-label="Search">
+    <span class="checks"><label><input type="checkbox" name="automatic" value="1"{% if automatic %} checked{% endif %}> Automatic lines and sign-ins</label></span>
+    {{ kit.clear_filters(base ~ '/admin/audit', filtered) }}
+  </form>
+</section>
+
+<section class="card card-scroll">
+  <p class="small muted">{{ lines|length }} line(s), most recent first.</p>
+  <table class="table table-audit" aria-label="Journal lines">
+    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Why</th></tr></thead>
+    <tbody>
+    {% for line in lines %}
+      <tr class="{{ 'row-alert' if line.on_behalf_of }}">
+        <td class="nowrap small cell-value">{{ line.at|moment }}</td>
+        <td class="nowrap">{{ line.who }}</td>
+        <td>{{ line.sentence }}{% if line.on_behalf_of %}<div class="small muted">for {{ line.on_behalf_of }}</div>{% endif %}</td>
+        <td class="small cell-value">{{ line.before or '-' }}</td>
+        <td class="small cell-value"><strong>{{ line.after or '-' }}</strong></td>
+        <td class="small">{{ line.note }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">Nothing matches these filters.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

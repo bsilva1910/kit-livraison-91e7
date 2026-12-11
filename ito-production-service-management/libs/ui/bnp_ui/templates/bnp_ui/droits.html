@@ -1,0 +1,139 @@
+{# The standard People screen of an application (0.24.0), on the rights contract of bnp-shared 0.39.0 (bnp_shared.droits):
+     {% import "bnp_ui/droits.html" as droits %}
+     {{ droits.people_screen(catalogue, holders, person=person, options=options, values_url=..., csrf=csrf,
+                             open_url=..., grant_url=..., revoke_url=...) }}
+   catalogue: droits.catalogue(...) (the roles, without the tech admin, and their dimensions);
+   holders: the "holdings" of the route personnes (one line per person and role, active then ended);
+   person: the "holdings" of the route personne for the person opened, or None (the list and "Give a role" to a new person);
+   options: {dimension code: [{code, label}]}, the values of each dimension picked from a list (choose == "list");
+   values_url: where a search field asks ?dimension=..&q=.. and reads {"values": [{code, label}]} (choose == "search");
+   csrf, csrf_name: the field of the forms;
+   open_url, grant_url, revoke_url: the POST addresses that open a person (field uid), give or change a role (fields uid,
+   name, email, role, and perimeter:<dimension> once per value) and take it away (fields uid, role).
+   A UID never goes in an address: a person is opened by a form. Nothing is chosen in advance: giving a role starts from
+   no role and no value; a role held shows its values ticked (what it is, not a choice). The perimeter is checked again
+   by the application (droits.answer, or its own Store). Texts in English, like the macros of the kit. #}
+{% import "bnp_ui/kit.html" as kit %}
+
+{% macro _csrf(csrf, csrf_name) -%}
+{% if csrf %}<input type="hidden" name="{{ csrf_name }}" value="{{ csrf }}">{% endif %}
+{%- endmacro %}
+
+{# One field per dimension of a role: boxes for a list, a search with chips for a search. held: the codes held. #}
+{% macro _dimension(dim, held, options, values_url, prefix) -%}
+{%- set name = 'perimeter:' ~ dim.code -%}
+{% if dim.choose == 'list' %}
+<div class="field">
+  <span class="{% if dim.required %}field-required{% endif %}">{{ dim.label }}</span>
+  {% set choices = options.get(dim.code, []) %}
+  {% if choices %}<div class="checks">
+    {% for o in choices %}<label><input type="checkbox" name="{{ name }}" value="{{ o.code }}"{% if o.code in held %} checked{% endif %}> {{ o.label }}</label>{% endfor %}
+  </div>{% else %}<p class="note">No values to choose from.</p>{% endif %}
+</div>
+{% else %}
+<div class="field">
+  <label class="{% if dim.required %}field-required{% endif %}" for="{{ prefix }}-{{ dim.code }}">{{ dim.label }}</label>
+  <input class="input input-search" type="search" id="{{ prefix }}-{{ dim.code }}" autocomplete="off"
+         data-droits-search="{{ dim.code }}" data-droits-url="{{ values_url }}" placeholder="Type at least 2 characters">
+  <div class="chips" data-droits-found aria-live="polite"></div>
+  <div class="chips" data-droits-picked data-droits-name="{{ name }}">
+    {% for code in held %}<span class="chip">{{ code }}<input type="hidden" name="{{ name }}" value="{{ code }}"><button type="button" data-droits-remove aria-label="Remove {{ code }}">&times;</button></span>{% endfor %}
+  </div>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro _state(h) -%}
+{% if h.active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-neutral">Ended</span>{% endif %}
+{%- endmacro %}
+
+{% macro _perimeter(h) -%}
+{% if h.perimeter %}<span class="chips">{% for dim, codes in h.perimeter.items() %}{% for code in codes %}<span class="chip">{{ code }}</span>{% endfor %}{% endfor %}</span>{% else %}<span class="muted">&minus;</span>{% endif %}
+{%- endmacro %}
+
+{% macro people_screen(catalogue, holders, person=None, options={}, values_url='', csrf='', csrf_name='csrf',
+                       open_url='', grant_url='', revoke_url='') %}
+{%- set roles = {} -%}
+{%- for r in catalogue.roles %}{% set _ = roles.update({r.code: r}) %}{% endfor -%}
+<div class="grid grid-2-1">
+  <section class="card">
+    <h2 class="card-title">People</h2>
+    {% if holders %}
+    {{ kit.grid_bar('people-list', search='Search a person', search_col='*', lists=[(2, 'Role'), (4, 'State')]) }}
+    <table class="table datagrid" id="people-list" data-datagrid="work">
+      <thead><tr>
+        <th>{{ kit.col(0, 'Name') }}</th><th>{{ kit.col(1, 'UID', type='code') }}</th><th>{{ kit.col(2, 'Role', 'list') }}</th>
+        <th>{{ kit.col(3, 'Perimeter') }}</th><th>{{ kit.col(4, 'State', 'list', type='status') }}</th><th>{{ kit.col(5, 'Granted by') }}</th>
+        <th data-type="actions">Open</th>
+      </tr></thead>
+      <tbody>
+      {% for h in holders %}{% set label = roles[h.role].label if h.role in roles else h.role %}
+        <tr data-datagrid-row data-search="{{ h.name }} {{ h.uid }} {{ label }}">
+          <td>{{ kit.line(h.name or h.uid) }}</td><td><span class="code">{{ h.uid }}</span></td><td>{{ label }}</td>
+          <td>{{ _perimeter(h) }}</td><td data-sort="{{ 'Active' if h.active else 'Ended' }}">{{ _state(h) }}</td><td>{{ h.granted_by }}</td>
+          <td><form method="post" action="{{ open_url }}">{{ _csrf(csrf, csrf_name) }}<input type="hidden" name="uid" value="{{ h.uid }}">
+            <button class="btn btn-secondary btn-sm">Open</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">No one holds a role yet.</p>{% endif %}
+  </section>
+
+  <div class="stack">
+    {% if person %}{% set first = person[0] %}
+    <section class="card">
+      <h2 class="card-title">{{ first.name or first.uid }}</h2>
+      <p class="small"><span class="code">{{ first.uid }}</span>{% if first.email %} <span class="muted">{{ first.email }}</span>{% endif %}</p>
+      {% for h in person %}{% set role = roles.get(h.role) %}
+      <div class="form-section">
+        <h3 class="form-section-title">{{ role.label if role else h.role }} {{ _state(h) }}</h3>
+        <p class="note">Granted by {{ h.granted_by or '-' }}{% if h.granted_at %} on {{ h.granted_at[:10] }}{% endif %}{% if h.ended_at %}, ended on {{ h.ended_at[:10] }}{% endif %}</p>
+        {% if h.active and role %}
+          {% if role.dimensions %}
+          <form method="post" action="{{ grant_url }}" id="people-edit-{{ h.role }}" class="stack-form">
+            {{ _csrf(csrf, csrf_name) }}<input type="hidden" name="uid" value="{{ h.uid }}"><input type="hidden" name="name" value="{{ h.name }}">
+            <input type="hidden" name="email" value="{{ h.email }}"><input type="hidden" name="role" value="{{ h.role }}">
+            {% for dim in role.dimensions %}{{ _dimension(dim, (h.perimeter or {}).get(dim.code, []), options, values_url, 'people-edit-' ~ h.role) }}{% endfor %}
+            <button class="btn">Save the perimeter</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ revoke_url }}" data-confirm="{{ h.name or h.uid }} no longer holds the role {{ role.label }}. It can be given again."
+                data-confirm-title="Take the role away?" data-confirm-ok="Take away">
+            {{ _csrf(csrf, csrf_name) }}<input type="hidden" name="uid" value="{{ h.uid }}"><input type="hidden" name="role" value="{{ h.role }}">
+            <div class="form-actions"><button class="btn btn-secondary">Take the role away</button></div>
+          </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2 class="card-title">{% if person %}Give a role{% else %}Give a role to a person{% endif %}</h2>
+      {%- set held = [] -%}{% for h in person or [] %}{% if h.active %}{% set _ = held.append(h.role) %}{% endif %}{% endfor %}
+      <form method="post" action="{{ grant_url }}" id="people-give" class="stack-form">
+        {{ _csrf(csrf, csrf_name) }}
+        {% if person %}<input type="hidden" name="uid" value="{{ person[0].uid }}"><input type="hidden" name="name" value="{{ person[0].name }}">
+          <input type="hidden" name="email" value="{{ person[0].email }}">
+        {% else %}
+          <label class="field-required" for="people-give-uid">UID<input class="input" id="people-give-uid" name="uid" required maxlength="200" autocomplete="off"></label>
+          <label for="people-give-name">Name<input class="input" id="people-give-name" name="name" maxlength="200"></label>
+          <label for="people-give-email">Email<input class="input" id="people-give-email" name="email" type="email" maxlength="200"></label>
+        {% endif %}
+        <label class="field-required" for="people-give-role">Role
+          <select class="input" id="people-give-role" name="role" required data-droits-role>
+            <option value="">Choose a role</option>
+            {% for r in catalogue.roles if r.code not in held %}<option value="{{ r.code }}">{{ r.label }}</option>{% endfor %}
+          </select></label>
+        {% for r in catalogue.roles if r.dimensions and r.code not in held %}
+        <fieldset data-droits-dims="{{ r.code }}" hidden disabled>
+          {% for dim in r.dimensions %}{{ _dimension(dim, [], options, values_url, 'people-give-' ~ r.code) }}{% endfor %}
+        </fieldset>
+        {% endfor %}
+        <button class="btn">Give the role</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endmacro %}

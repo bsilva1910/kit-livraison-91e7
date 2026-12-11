@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "business/_tree.html" import budget_tabs with context %}
+{% block title %}Checks{% endblock %}
+{#- Lot 7 (10/12/2026, EX-097): the alerts of the automatic checks on an exercise; the BPE marks each one looked at,
+    with a note, and it is no longer counted until the line changes. -#}
+{% block content %}
+{{ budget_tabs(tabs) }}
+<section class="card">
+  {% if not first %}<p class="muted">No budget file is loaded yet: the checks read its lines.</p>
+  {% else %}
+  <form method="get" action="{{ base }}/budget/checks" class="filters" data-autosubmit>
+    <select class="input" name="ex" aria-label="Exercise">{% for e in exercises %}<option value="{{ e.key }}"{{ ' selected' if e.key == first.key }}>{{ e.label }}</option>{% endfor %}</select>
+    <select class="input filter-wide" name="rule" aria-label="Check"><option value="">Every check</option>
+      {% for r in rules %}<option value="{{ r.code }}"{{ ' selected' if r.code == rule }}>{{ r.label }} ({{ counts[r.code] }})</option>{% endfor %}</select>
+    <select class="input" name="show" aria-label="Alerts shown"><option value="">To look at</option><option value="all"{{ ' selected' if show == 'all' }}>Also those looked at</option></select>
+    <span class="tree-bar-end muted">{{ open }} alert{{ 's' if open != 1 }} to look at</span>
+  </form>
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="Alerts of the checks, {{ first.label }}">
+    <thead><tr><th scope="col">Line</th><th scope="col">Check</th><th scope="col">What it says</th><th scope="col">Looked at</th></tr></thead>
+    <tbody>{% for a in alerts %}<tr>
+      <th scope="row">{{ a.line or 'No line ID' }}<span class="sub">{{ a.service }} &middot; {{ a.beneficiary }}</span></th>
+      <td>{{ LABELS[a.rule] }}</td><td>{{ a.said }}</td>
+      <td>{% if a.seen %}<span class="badge badge-success">Looked at</span><span class="sub">{{ a.review.note }} &middot; {{ a.review.by }}, {{ a.review.at|moment }}</span>
+        {% elif user.is_bpe and not first.snapshot %}<form method="post" action="{{ base }}/budget/checks/look" class="inline-form">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="ex" value="{{ first.key }}">
+          <input type="hidden" name="rule" value="{{ a.rule }}"><input type="hidden" name="key" value="{{ a.key }}">
+          <input class="input" name="note" maxlength="1000" required aria-label="What was looked at, line {{ a.line }}" placeholder="What was looked at">
+          <button type="submit" class="btn btn-secondary btn-sm">Looked at</button></form>
+        {% elif a.review %}<span class="sub">Looked at before: {{ a.review.note }}</span>{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="4" class="muted">No alert{{ ' to look at' if show != 'all' }} in {{ first.label }}.</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

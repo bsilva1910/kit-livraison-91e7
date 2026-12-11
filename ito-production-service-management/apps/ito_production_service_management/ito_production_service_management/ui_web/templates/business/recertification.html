@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% from "business/_tree.html" import carried_fields with context %}
+{% block title %}Recertification{% endblock %}
+{#- Lot 12 (11/12/2026, EX-106 and EX-107): the BPE opens a campaign on the active services, each Service Owner
+    confirms its services or asks for a correction, the BPE follows the answers and closes it
+    (services/recertification.py). -#}
+{% block content %}
+<nav class="tabs" aria-label="Catalogue">{% for label, href, active in tabs %}<a href="{{ href }}" class="{{ 'active' if active }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% if not campaign %}
+<section class="card">
+  <h2 class="card-title">No recertification open</h2>
+  {% if user.is_bpe %}
+  <p class="muted">A recertification asks each Service Owner to confirm the services of its perimeter, or to say what is to be corrected. It is opened on the active services of the day.</p>
+  <form method="post" action="{{ base }}/catalogue/recertification/open" class="form-grid">
+    {{ carried_fields(back, '') }}
+    <label class="field"><span class="field-required">Name</span><input class="input" name="name" maxlength="200" placeholder="Recertification {{ today.year }}" required></label>
+    <label class="field"><span>Answer by</span><input class="input" type="date" name="due_on" min="{{ today.isoformat() }}"></label>
+    <div class="form-actions wide"><button type="submit" class="btn">Open the recertification</button></div>
+  </form>
+  {% else %}
+  <p class="muted">The BPE opens a recertification of the catalogue; the services you own are then asked here.</p>
+  {% endif %}
+</section>
+{% else %}
+<section class="card">
+  <div class="tree-bar">
+    <span class="tree-bar-label">{{ campaign.name }}: opened on {{ campaign.opened_at|moment }} by {{ campaign.opened_by }}{% if campaign.due_on %}, to answer by {{ campaign.due_on|date }}{% endif %}.</span>
+    {% if user.is_bpe %}<form method="post" action="{{ base }}/catalogue/recertification/close" class="tree-bar-end inline-form"
+      data-confirm="{{ campaign.name }} will be closed with {{ counts.waiting }} service(s) still waiting. Its answers stay.">
+      {{ carried_fields(back, '') }}<input type="hidden" name="campaign" value="{{ campaign.id }}">
+      <button type="submit" class="btn btn-secondary btn-sm">Close the recertification</button></form>{% endif %}
+  </div>
+  <form method="get" action="{{ base }}/catalogue/recertification" class="filters" data-autosubmit>
+    <select class="input" name="state" aria-label="Answer"><option value="">Answer</option>
+      {% for code, label in ANSWERS.items() %}<option value="{{ code }}"{{ ' selected' if code == state }}>{{ label }} ({{ counts[code] }})</option>{% endfor %}</select>
+    {{ kit.clear_filters(clear, state != '') }}
+  </form>
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="Services of {{ campaign.name }}">
+    <thead><tr><th scope="col">Service</th><th scope="col">Service Owner</th><th scope="col" data-type="status">Answer</th><th scope="col">Note</th>
+      <th scope="col" data-type="date">Answered</th><th scope="col" data-type="actions"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <th scope="row">{{ r.code }} - {{ r.name }}</th>
+      <td>{{ r.owners|join(', ') if r.owners else 'No Service Owner on People' }}</td>
+      <td data-type="status"><span class="badge {{ {'confirmed': 'badge-success', 'corrected': 'badge-warning'}.get(r.state, 'badge-neutral') }}">{{ r.label }}</span></td>
+      <td>{{ r.note }}</td>
+      <td data-type="date">{% if r.at %}{{ r.at|moment }}<span class="sub">{{ r.by }}</span>{% endif %}</td>
+      <td data-type="actions">{% if r.code in mine %}<a class="btn btn-secondary btn-sm" href="{{ answer_link(r.code) }}" aria-label="Answer for {{ r.code }}">{{ 'Answer' if r.state == 'waiting' else 'Change' }}</a>{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="6" class="muted">{{ 'No service with this answer.' if state else ('No service of yours is asked: the BPE gives the services you own, on People.' if not user.is_bpe else 'No service asked.') }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% if past and user.is_bpe %}
+<section class="card">
+  <h2 class="card-title">Closed</h2>
+  <div class="table-scroll"><table class="table table-middle" aria-label="Recertifications closed">
+    <thead><tr><th scope="col">Recertification</th><th scope="col" data-type="date">Opened</th><th scope="col" data-type="date">Closed</th></tr></thead>
+    <tbody>{% for c in past %}<tr><th scope="row">{{ c.name }}</th><td data-type="date">{{ c.opened_at|moment }}<span class="sub">{{ c.opened_by }}</span></td>
+      <td data-type="date">{{ c.closed_at|moment }}<span class="sub">{{ c.closed_by }}</span></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% if window %}{% set r = window %}
+<dialog class="modal" id="answer-window" aria-labelledby="answer-window-title" data-open-on-load data-close-url="{{ back }}">
+  {{ kit.window_head('answer-window', r.code ~ ' - ' ~ r.name) }}
+  <div class="drawer-body">
+    {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+    <p class="note">Confirm the service as the catalogue says it, or say what is to be corrected: the BPE makes the correction in the catalogue.</p>
+    <form method="post" action="{{ base }}/catalogue/recertification/answer" class="form-grid">
+      {{ carried_fields(back, r.code) }}<input type="hidden" name="window_param" value="answer"><input type="hidden" name="campaign" value="{{ campaign.id }}"><input type="hidden" name="code" value="{{ r.code }}">
+      <label class="field wide"><span>What is to be corrected</span><textarea class="input" name="note" rows="4" maxlength="2000">{{ r.note }}</textarea></label>
+      <div class="form-actions wide"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button>
+        <button type="submit" class="btn btn-secondary" name="answer" value="corrected">Ask for a correction</button>
+        <button type="submit" class="btn" name="answer" value="confirmed">Confirm the service</button></div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+# Doublure de sso_cib, la librairie SSO du CTO Office de la banque, pour le poste de développement seulement.
+#
+# Le vrai paquet n'existe que sur l'Artifactory de la banque : sans cette doublure, uv lock ne trouverait pas sso-cib
+# hors de la banque. Elle a l'interface que bnp_shared.sso utilise et ne connecte jamais personne.
+# Le Dockerfile la retire avant de construire, le lanceur du poste installe le vrai paquet à sa place ; le numéro
+# « +standin » et STANDIN la font reconnaître (hc-monitoring check).
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sso-cib"
+version = "0.1.0+standin"
+description = "Stand-in of sso_cib for the development machine: same interface, signs nobody in"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.hatch.build.targets.wheel]
+packages = ["sso_cib"]

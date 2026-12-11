@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% from "business/_tree.html" import views_bar, levels_bar, row_attrs, group_name, why_fields, carried_fields, history_list, custom_inputs with context %}
+{% block title %}Contracts{% endblock %}
+{#- Lot 3 (10/12/2026): the register of the contracts in place, the last version of each contract, or its services; grouped
+    in cascade by the levels chosen (services/grids.py). -#}
+{% block content %}
+<nav class="tabs" aria-label="What the grid shows">
+  {% for label, href, on in tabs %}<a href="{{ href }}" class="{{ 'active' if on }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+<section class="card tree-card">
+  <form method="get" action="{{ base }}/contracts" class="filters tree-filters" data-autosubmit>
+    {% for name, value in carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <select class="input" name="status" aria-label="Status"><option value="">Status</option>
+      {% for s in statuses %}<option value="{{ s }}"{{ ' selected' if s == status }}>{{ s }}</option>{% endfor %}</select>
+    <select class="input" name="region" aria-label="Region"><option value="">Region</option>
+      {% for r in regions %}<option value="{{ r }}"{{ ' selected' if r == region }}>{{ r }}</option>{% endfor %}</select>
+    {{ kit.clear_filters(clear, filtered) }}
+    <span class="tree-bar-end muted">{{ contracts_count }} contracts{% if user.is_bpe %} <a class="btn btn-sm" href="{{ new_link }}">New contract</a>{% endif %}</span>
+  </form>
+  {{ views_bar(views) }}
+  {{ levels_bar(levels, base ~ '/contracts', 'contract-grid') }}
+  <div class="table-scroll tree-frame">
+  <table class="table datagrid tree-grid" id="contract-grid" data-tree data-remember="{{ remember }}" aria-label="{{ 'Services of the contracts' if services else 'Contracts' }}">
+    <thead><tr>
+      <th scope="col">{{ 'Service' if services else 'Contract' }}</th>
+      {% if services %}<th scope="col">Contract</th>{% endif %}
+      <th scope="col" data-type="status">Status</th>
+      <th scope="col">Beneficiary</th>
+      {% if services %}<th scope="col" data-type="status">Criticality</th><th scope="col" data-type="date">Valid from</th>
+      {% else %}<th scope="col">Provider</th><th scope="col" data-type="date">Signed</th><th scope="col" data-type="date">Services from</th>{% endif %}
+      <th scope="col" data-type="number">Contracts</th>
+      <th scope="col" data-type="number">Services</th>
+      <th scope="col" data-type="number">Critical</th>
+      {% if user.is_bpe %}<th scope="col" data-type="actions"><span class="sr-only">Actions</span></th>{% endif %}
+    </tr></thead>
+    <tbody>
+    {% for n in nodes %}
+      <tr {{ row_attrs(n) }}>
+      {% if n.leaf %}{% set r = n.row %}
+        <th scope="row" class="tree-name" style="--depth: {{ n.depth }}"><span class="tree-cell"><span>
+          {% if services %}<span class="tree-label">{{ r.service }}</span><span class="sub">{{ r.service_code or 'No code' }}{% if r.domain %} &middot; {{ r.domain }}{% endif %}</span>
+          {% else %}{% if r.link %}<a class="tree-label" href="{{ r.link }}" target="_blank" rel="noopener">{{ r.contract }}</a>{% else %}<span class="tree-label">{{ r.contract }}</span>{% endif %}<span class="sub">{{ r.version }}{% if r.versions > 1 %} &middot; {{ r.versions }} versions{% endif %}{% if r.document_type %} &middot; {{ r.document_type }}{% endif %}</span>{% endif %}
+          {% if r.tool_id and r.in_register %}<span class="badge badge-warning">Also in the register</span>{% endif %}
+        </span></span></th>
+        {% if services %}<td>{{ r.contract }}</td>{% endif %}
+        <td data-type="status">{{ r.status }}</td>
+        <td>{{ r.beneficiary or '' }}{% if r.beneficiary_code %}<span class="sub">{{ r.beneficiary_code }}{% if r.beneficiary_country %} &middot; {{ r.beneficiary_country }}{% endif %}</span>{% endif %}</td>
+        {% if services %}<td data-type="status">{{ r.criticality }}</td><td data-type="date">{{ r.valid_from|date if r.valid_from else '' }}</td>
+        {% else %}<td>{{ r.provider or '' }}{% if r.provider_code %}<span class="sub">{{ r.provider_code }}</span>{% endif %}</td>
+        <td data-type="date">{{ r.signed_on|date if r.signed_on else '' }}</td><td data-type="date">{{ r.start_on|date if r.start_on else '' }}</td>{% endif %}
+      {% else %}
+        {{ group_name(n, 'contracts' if not services else 'services') }}
+        <td colspan="5"></td>
+      {% endif %}
+        <td data-type="number">{{ n.values.contracts }}</td>
+        <td data-type="number">{{ n.values.services }}</td>
+        <td data-type="number">{{ n.values.critical }}</td>
+        {% if user.is_bpe %}<td data-type="actions">{% if n.leaf and n.row.tool_id %}<a class="btn btn-secondary btn-sm" href="{{ edit_link(n.row.tool_id) }}">Edit</a>{% endif %}
+          {% if n.leaf and has_fields %}<a class="btn btn-secondary btn-sm" href="{{ fields_link(n.row.contract) }}" aria-label="Fields of {{ n.row.contract }}">Fields</a>{% endif %}</td>{% endif %}
+      </tr>
+    {% else %}
+      <tr><td colspan="{{ 10 if user.is_bpe else 9 }}" class="muted">{{ perimeter_note or 'No contract meets these filters.' }}</td></tr>
+    {% endfor %}
+    </tbody>
+    {% if nodes %}<tfoot><tr class="tree-total"><th scope="row">Total</th><td colspan="5"></td>
+      <td data-type="number">{{ total.contracts }}</td><td data-type="number">{{ total.services }}</td><td data-type="number">{{ total.critical }}</td>{% if user.is_bpe %}<td></td>{% endif %}</tr></tfoot>{% endif %}
+  </table>
+  </div>
+</section>
+{% if fields_window %}{% set w = fields_window %}
+{#- lot 11: the fields the BPE added to the contracts, for a contract of the register or of the tool -#}
+<dialog class="modal" id="fields-window" aria-labelledby="fields-window-title" data-open-on-load data-close-url="{{ back }}">
+  {{ kit.window_head('fields-window', 'Fields of ' ~ w.ref) }}
+  <div class="drawer-body">
+    {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+    <p class="note">{{ w.row.beneficiary or 'No beneficiary' }}{% if w.row.status %} &middot; {{ w.row.status }}{% endif %}</p>
+    <form method="post" action="{{ base }}/contracts/fields" class="form-grid">
+      {{ carried_fields(back, w.ref) }}<input type="hidden" name="window_param" value="fields"><input type="hidden" name="contract" value="{{ w.ref }}">
+      {{ custom_inputs(w.fields) }}
+      <div class="form-actions wide"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn">Save the fields</button></div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% if window %}{% set w = window %}{% set c = w.contract %}
+{#- lot 4: a contract of the tool, new or entered: its fields, its dated services, its history -#}
+<dialog class="modal modal-wide" id="contract-window" aria-labelledby="contract-window-title" data-open-on-load data-close-url="{{ back }}">
+  {{ kit.window_head('contract-window', c.contract_ref if c else 'New contract') }}
+  <div class="drawer-body">
+    {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+    {% if c %}<p><span class="badge {{ 'badge-success' if c.state == 'Validated' else 'badge-neutral' }}">{{ c.state }}</span>
+      {% if w.missing %}<span class="note">To validate it, fill {{ w.missing|join(', ') }}.</span>{% endif %}
+      {% if w.in_register %}<span class="badge badge-warning">Also in the register loaded</span>{% endif %}</p>{% endif %}
+    {% if not w.entities %}<div class="alert alert-info">The entities are chosen in the entity referential, or until it is loaded in the legend of the budget file: load one of them to choose them.</div>{% endif %}
+    <form method="post" action="{{ base }}/contracts/{{ 'edit' if c else 'new' }}" class="form-grid">
+      {{ carried_fields(back, w.edit) }}{% if c %}<input type="hidden" name="contract" value="{{ c.id }}">{% endif %}
+      <label class="field"><span class="field-required">{{ w.FIELDS.reference }}</span><input class="input" name="reference" maxlength="200" value="{{ c.reference if c else '' }}" required></label>
+      <label class="field"><span>{{ w.FIELDS.request_type }}</span><select class="input" name="request_type"><option value="">Not said yet</option>
+        {% for v in w.REQUEST_TYPES %}<option value="{{ v }}"{{ ' selected' if c and c.request_type == v }}>{{ v }}</option>{% endfor %}</select></label>
+      {% for side in ('beneficiary_code', 'provider_code') %}
+      <label class="field"><span>{{ w.FIELDS[side] }}</span><select class="input" name="{{ side }}"><option value="">Not said yet</option>
+        {% for code, name in w.entities.items() %}<option value="{{ code }}"{{ ' selected' if c and c[side] == code }}>{{ name }} ({{ code }})</option>{% endfor %}</select></label>
+      {% endfor %}
+      <label class="field"><span>{{ w.FIELDS.region }}</span><select class="input" name="region"><option value="">Not said yet</option>
+        {% for v in w.REGIONS %}<option value="{{ v }}"{{ ' selected' if c and c.region == v }}>{{ v }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ w.FIELDS.document_type }}</span><input class="input" name="document_type" maxlength="200" value="{{ c.document_type if c else '' }}"></label>
+      <label class="field wide"><span>{{ w.FIELDS.document_link }}</span><input class="input" type="url" name="document_link" maxlength="1000" placeholder="https://" value="{{ c.document_link if c else '' }}"></label>
+      <label class="field wide"><span>{{ w.FIELDS.comment }}</span><input class="input" name="comment" maxlength="1000" value="{{ c.comment if c else '' }}"></label>
+      {% if c %}{{ why_fields() }}{% endif %}
+      <div class="form-actions wide">
+        {% if c and c.state == 'Draft' %}<button type="submit" class="btn btn-secondary form-delete" form="contract-validate"{{ ' disabled' if w.missing }}>Validate the contract</button>{% endif %}
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn">{{ 'Save' if c else 'Create the draft' }}</button></div>
+    </form>
+    {% if c and c.state == 'Draft' %}<form method="post" action="{{ base }}/contracts/validate" id="contract-validate">{{ carried_fields(back, w.edit) }}<input type="hidden" name="contract" value="{{ c.id }}"></form>{% endif %}
+
+    {% if c %}
+    <h3 class="card-title">Services</h3>
+    <form method="get" action="{{ base }}/contracts" class="filters" data-autosubmit>
+      <input type="hidden" name="edit" value="{{ c.id }}">
+      <label class="tree-bar-label" for="contract-day">Subscribed on</label><input class="input" type="date" id="contract-day" name="on" value="{{ w.day.isoformat() }}">
+      <button type="submit" class="btn btn-secondary btn-sm">Read the contract on that day</button>
+    </form>
+    {% if w.lines %}<table class="table table-middle" aria-label="Services of the contract">
+      <thead><tr><th scope="col">Service</th><th scope="col" data-type="status">Criticality</th><th scope="col" data-type="date">From</th><th scope="col" data-type="date">To</th><th scope="col" data-type="status">On {{ w.day|date }}</th><th scope="col" data-type="actions"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for s in w.lines %}<tr>
+        <td>{{ s.service_text }}</td><td data-type="status">{{ s.criticality }}</td><td data-type="date">{{ s.valid_from|date }}</td><td data-type="date">{{ s.valid_to|date if s.valid_to else '' }}</td>
+        <td data-type="status">{{ 'Subscribed' if s.id in w.at_day else '' }}</td>
+        <td data-type="actions">{% if not s.valid_to %}<form method="post" action="{{ base }}/contracts/service" class="inline-form">{{ carried_fields(back, w.edit) }}<input type="hidden" name="line" value="{{ s.id }}">
+          <input class="input" type="date" name="valid_to" aria-label="Last day of {{ s.service_code }}" required><button type="submit" class="btn btn-secondary btn-sm">End</button></form>{% endif %}</td>
+      </tr>{% endfor %}</tbody></table>
+    {% else %}<p class="muted">No service yet.</p>{% endif %}
+    {% if w.catalogue %}<form method="post" action="{{ base }}/contracts/service" class="form-grid">
+      {{ carried_fields(back, w.edit) }}<input type="hidden" name="contract" value="{{ c.id }}">
+      <label class="field"><span class="field-required">Service of the catalogue</span><select class="input" name="service_code" required>
+        {% for code, name in w.catalogue.items() %}<option value="{{ code }}">{{ code }} - {{ name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Criticality</span><select class="input" name="criticality"><option value="">Not said</option>{% for v in w.CRITICALITIES %}<option value="{{ v }}">{{ v }}</option>{% endfor %}</select></label>
+      <label class="field"><span class="field-required">From</span><input class="input" type="date" name="valid_from" value="{{ today.isoformat() }}" required></label>
+      <div class="form-actions"><button type="submit" class="btn btn-secondary">Add the service</button></div>
+    </form>{% else %}<p class="note">Load the catalogue of the services to add one.</p>{% endif %}
+
+    <h3 class="card-title">History</h3>
+    {{ history_list(w.history) }}
+    {% endif %}
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

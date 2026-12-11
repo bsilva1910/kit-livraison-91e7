@@ -1,0 +1,18 @@
+ITO Production Service Management derrière un proxy : FORWARDED_ALLOW_IPS
+=============================================
+
+L'application lit le schéma (http ou https) et l'adresse du client dans les en-têtes X-Forwarded-* que le proxy pose
+devant elle. Elle ne les croit que s'ils viennent d'une adresse de confiance : par défaut 127.0.0.1, ce qui n'est pas
+le proxy dans Docker.
+
+À poser dans le .env du serveur (ou dans l'environnement du conteneur) :
+
+    FORWARDED_ALLOW_IPS=<adresse IP du proxy, ou * si le conteneur n'est joignable que par lui>
+
+Sans ce réglage, l'application tourne et ses redirections restent justes (elles sont relatives), mais le schéma et
+l'adresse du client qu'elle lit sont ceux du proxy : le journal technique dit http et la même adresse pour tout le
+monde. APP_BASE_URL reste à poser, en https, indépendamment de ce réglage.
+
+Avec ce réglage, chaque cookie que l'application pose sur une réponse à une requête https porte le drapeau Secure (le
+navigateur ne le renvoie alors jamais en clair). Sans lui, l'application voit du http et ne pose pas ce drapeau : elle
+fonctionne, les cookies sont simplement ceux d'avant.

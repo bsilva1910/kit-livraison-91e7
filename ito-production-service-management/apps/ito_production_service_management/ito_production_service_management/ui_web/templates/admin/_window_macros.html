@@ -1,0 +1,6 @@
+{# The window of a list opened in a frame over it (as in GovCo): its button, its refusal and its hidden fields #}
+{% macro edit_button(href, label='Edit', cls='btn btn-secondary btn-sm') %}<a class="{{ cls }}" href="{{ href }}" data-frame-edit="{{ href }}&amp;embed=1">{{ label }}</a>{% endmacro %}
+{# A window refused in its frame opens again with the reason on top (the page behind it is not seen) #}
+{% macro frame_refusal() %}{% if embed and flash_error %}<div class="alert alert-danger">{{ flash_error }}</div>{% endif %}{% endmacro %}
+{# What a window opened in a frame sends besides its fields: where to go back when it is refused #}
+{% macro frame_fields(again) %}{% if embed %}<input type="hidden" name="embed" value="1"><input type="hidden" name="again" value="{{ again }}">{% endif %}{% endmacro %}

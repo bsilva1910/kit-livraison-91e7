@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"{% if embed %} class="embedded"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# the environment first in the tab outside production (as in GovCo: "DEV - ITO Production Service Management ...") #}
+  <title>{{ env_mark.title("ITO Production Service Management") }}{% if self.title() %} - {% block title %}{% endblock %}{% endif %}</title>
+  <link rel="icon" href="{{ base }}/static/{{ env_mark.icon }}?v={{ stamp }}">
+  {% if season_source %}<meta name="bnp-ui-season-source" content="{{ season_source }}">{% endif %}
+  {% if survey_source and user %}<meta name="bnp-ui-survey" content="{{ survey_source }}">{% endif %}
+  {% if user %}<meta name="bnp-ui-hub" content="{{ base }}/hub">{% endif %}
+  <script src="{{ base }}/static/ui/theme.js?v={{ stamp }}"></script>
+  <script src="{{ base }}/static/quiet.js?v={{ stamp }}"></script>
+  <link rel="stylesheet" href="{{ base }}/static/ui/tokens.css?v={{ stamp }}">
+  <link rel="stylesheet" href="{{ base }}/static/ui/components.css?v={{ stamp }}">
+  <link rel="stylesheet" href="{{ base }}/static/app.css?v={{ stamp }}">
+{% block head %}{% endblock %}
+  <script src="{{ base }}/static/app.js?v={{ stamp }}" defer></script>
+</head>
+<body class="ito_production_service_management">
+{% if env_mark.banner %}<div class="env-banner {{ env_mark.css }}"><strong>{{ env_mark.label }}</strong> {{ env_mark.banner }}</div>{% endif %}
+{% if not embed %}{# embed: a window alone in a frame over another screen (12/10/2026) #}
+<header class="appbar">
+  <a class="appbar-brand" href="{{ base }}/">
+    <img src="{{ base }}/brand/logo" alt="Logo" class="appbar-logo appbar-logo-light">
+    <img src="{{ base }}/brand/logo-dark" alt="Logo" class="appbar-logo appbar-logo-dark">
+    <span class="appbar-name">ITO Production Service Management</span>
+  </a>
+  <nav class="appbar-nav" aria-label="Main">
+    {% for entry in menu %}
+    {% if entry.children %}{# a parent opens its list and leads to no page; lit when one of its pages is open; one level only #}
+    <details>
+      <summary class="{{ 'active' if path_matches(path, entry.prefixes) }}">{{ entry.label }}</summary>
+      <div class="appbar-menu" role="menu">
+        {% for child in entry.children %}{% if child.group and (loop.first or child.group != loop.previtem.group) %}{% if not loop.first %}<hr class="appbar-menu-sep">{% endif %}<div class="appbar-menu-group">{{ child.group }}</div>{% endif %}<a href="{{ base }}{{ child.href }}" class="{{ 'active' if path_matches(path, child.prefixes) }}">{{ child.label }}</a>{% endfor %}
+      </div>
+    </details>
+    {% else %}
+    <a href="{{ base }}{{ entry.href }}" class="{{ 'active' if path_matches(path, entry.prefixes) }}">{{ entry.label }}{% if entry.left %} <span class="appbar-count" aria-label="{{ entry.left }} left to do">{{ entry.left }}</span>{% endif %}</a>
+    {% endif %}
+    {% endfor %}
+    <details class="appbar-more" hidden><summary>More</summary><div class="appbar-menu"></div></details>
+  </nav>
+  <div class="appbar-user">
+    {% if env_mark.label %}<span class="env-badge {{ env_mark.css }}">{{ env_mark.label }}</span>{% endif %}
+    {% if fictive %}<span class="env-badge">Fictive data</span>{% endif %}
+    {% if user %}
+    {% set initials = (user.name.split()|map('first')|join)[:2]|upper %}
+    <details class="user-menu">
+      <summary aria-label="{{ initials }}: {{ user.name }}, {{ user.role_label }} - account menu" aria-haspopup="menu"><span class="avatar">{{ initials }}</span></summary>
+      <div class="appbar-menu" role="menu">
+        <div class="user-menu-id"><span class="avatar avatar-lg">{{ initials }}</span>
+          <div><span class="user-menu-name">{{ user.name }}</span><span class="user-menu-role">{{ user.role_label }}</span></div></div>
+        {% if sso_identity %}{# what the SSO gave, as it gave it #}
+        <div class="user-menu-section"><span class="user-menu-label">SSO</span>
+          {# the UID of the bank when the SSO gives one (bnp-shared 0.10.0) #}
+          {% for value in [sso_identity.received, ('UID ' ~ sso_identity.uid) if sso_identity.uid else '',
+                           ((sso_identity.given_name ~ ' ' ~ sso_identity.family_name)|trim)
+                           or sso_identity.name, sso_identity.email] if value %}
+          <span class="user-menu-sso">{{ value }}</span>{% endfor %}</div>
+        {% endif %}
+        <div class="user-menu-section"><span class="user-menu-label">Theme</span>
+          <div class="segmented" role="radiogroup" aria-label="Theme">
+            <button type="button" role="radio" data-theme-value="light">Light</button>
+            <button type="button" role="radio" data-theme-value="dark">Dark</button>
+            <button type="button" role="radio" data-theme-value="seasonal">Seasonal</button></div></div>
+        {% if view_as_choices %}
+        <div class="user-menu-section">
+          <form method="post" action="{{ base }}/view-as">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <label class="user-menu-label" for="view-as-select">View as</label>
+            <select id="view-as-select" name="login" onchange="this.form.submit()">
+              {% for value, label in view_as_choices %}<option value="{{ value }}"{% if value == user.login %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+            <noscript><button type="submit" class="btn btn-secondary btn-sm">Show</button></noscript>
+          </form>
+        </div>
+        {% endif %}
+        <div class="user-menu-links"><a href="mailto:{{ contact_mail }}">Contact the team</a></div>
+        <div class="user-menu-foot">bnp-ui {{ ui_version }} - version {{ app_version }}<br>{{ delivery }}</div>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</header>
+{% endif %}
+{% block module %}{% endblock %}
+<main class="page">
+  {% if not embed %}{# in a frame, the window says it (frame_refusal) #}
+  {% if flash %}<div class="alert alert-success" role="status">{{ flash }}</div>{% endif %}
+  {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+  {% endif %}
+  {#- ui-quality (26/11/2026): every page has one h1; a page whose title is not shown (screens lightened) says it to a
+      screen reader, a page that shows its own h1 empties this block -#}
+  {% block heading %}<h1 class="sr-only">{{ self.title() or "ITO Production Service Management" }}</h1>{% endblock %}
+  {% block content %}{% endblock %}
+</main>
+{% if not embed %}
+{# A window of People opened over its list (as in GovCo): [data-frame-edit] loads it here, a frame that covers the screen
+   and lets the list show through; the list behind does not move. #}
+<dialog class="frame-window" id="frame-edit" aria-label="Edit"><iframe title="Edit"></iframe></dialog>
+<footer class="foot">
+  <div class="foot-inner">
+    <span class="foot-date">Data as of {{ today|date }}</span>
+    <div class="foot-actions"><a href="mailto:{{ contact_mail }}">Contact the team</a></div>
+  </div>
+</footer>
+{% endif %}
+</body>
+</html>

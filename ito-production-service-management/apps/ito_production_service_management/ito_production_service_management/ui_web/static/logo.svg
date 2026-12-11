@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="176" height="40" viewBox="0 0 176 40" role="img" aria-label="Example Bank (fictive logo)">
+  <rect x="0" y="0" width="40" height="40" rx="7" fill="#003924"/>
+  <path d="M9 30 A21 21 0 0 1 30 9" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M16 30 A14 14 0 0 1 30 16" fill="none" stroke="#00915A" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="28.5" cy="28.5" r="4" fill="#5DDEAD"/>
+  <text x="50" y="19" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="1.6" fill="#003924">EXAMPLE</text>
+  <text x="50" y="35" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="1.6" fill="#003924">BANK</text>
+</svg>

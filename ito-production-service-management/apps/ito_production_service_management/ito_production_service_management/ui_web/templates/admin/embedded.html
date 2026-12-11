@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Done{% endblock %}
+{% block content %}
+{# The end of a window opened in a frame over its list (as in GovCo): app.js tells the screen that a line was saved, or
+   that the window was closed, and the screen closes the frame and reads itself again. #}
+<p class="muted" hidden data-frame-done{% if changed %} data-changed{% endif %}>{{ 'Saved.' if changed else 'Closed.' }}</p>
+{% endblock %}

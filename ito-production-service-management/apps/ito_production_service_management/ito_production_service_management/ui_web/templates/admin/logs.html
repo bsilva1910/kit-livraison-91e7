@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% block title %}Logs{% endblock %}
+{# The technical journal for the technical administrator (as in GovCo): one file at a time, its last lines
+   newest first, the feature that wrote each line, the trace of an error folded under it. The grid of the kit sorts
+   and filters on the click of a column title (Level, Feature), the box searches the messages. #}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="lead">{{ described }}: the last {{ entries|length }} line(s), most recent first.</p>
+  </div>
+  <div class="toolbar">
+    <form method="get" class="filters" data-autosubmit>
+      <input type="hidden" name="level" value="{{ level }}">
+      <select class="input" name="file" aria-label="File">
+        {% for item in files %}<option value="{{ item.name }}"{% if chosen and item.name == chosen.name %} selected{% endif %}>{{ item.name }}{{ ' (current)' if item.current }}</option>{% endfor %}
+      </select>
+      <select class="input" name="lines" aria-label="Lines">
+        {% for number in counts %}<option value="{{ number }}"{% if number == count %} selected{% endif %}>Last {{ number }} lines</option>{% endfor %}
+      </select>
+    </form>
+    {% if chosen %}<a data-no-busy class="btn btn-secondary" href="{{ base }}/admin/logs/download/{{ chosen.name }}">Download</a>{% endif %}
+  </div>
+</div>
+
+<section class="card card-scroll">
+  <nav class="segmented" aria-label="Level">
+    {% for value, label in (('', 'All'), ('error', 'Errors'), ('warning', 'Warnings'), ('info', 'Information')) %}<a class="{{ 'active' if level == value }}" href="?file={{ chosen.name if chosen }}&amp;lines={{ count }}&amp;level={{ value }}">{{ label }} ({{ level_counts[value] }})</a>{% endfor %}
+  </nav>
+  {{ kit.grid_bar('logs-grid', search='Name, UID, reference, message', lists=((1, 'Level'), (2, 'Feature')), columns=True, search_col="*") }}
+  <table class="table datagrid table-logs" id="logs-grid" data-datagrid aria-label="Technical journal">
+    <thead><tr>
+      <th scope="col">{{ kit.col(0, 'When') }}</th>
+      <th scope="col">{{ kit.col(1, 'Level', 'list', type='status') }}</th>
+      <th scope="col">{{ kit.col(2, 'Feature', 'list') }}</th>
+      <th scope="col" data-col-off>{{ kit.col(3, 'Logger', 'list') }}</th>
+      <th scope="col">{{ kit.col(4, 'Message') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for entry in entries %}
+      <tr data-datagrid-row data-search="{{ entry.trace|join(' ') }}" class="{{ 'row-alert' if entry.tone == 'danger' }}">
+        <td class="nowrap small cell-value" data-sort="{{ entry.when }}">{{ entry.when }}</td>
+        <td data-sort="{{ entry.level }}"><span class="badge badge-{{ entry.tone }}">{{ entry.level }}</span></td>
+        <td class="small" data-sort="{{ entry.feature }}">{{ entry.feature }}</td>
+        <td class="small" data-sort="{{ entry.logger }}">{{ entry.logger }}</td>
+        <td class="small cell-text"><span class="pre-line">{{ entry.message }}</span>
+          {% if entry.trace %}<details class="log-trace"><summary class="small muted">{{ entry.trace|length }} more line(s)</summary><pre class="small">{{ entry.trace|join('\n') }}</pre></details>{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">The journal is empty.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

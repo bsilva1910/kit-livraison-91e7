@@ -1,0 +1,21 @@
+# seulement le code, les migrations, le verrou et uv.toml entrent dans l'image
+.git
+.venv
+.venv39
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+.env
+.iaprojecthub
+.caravelio
+data
+tests
+tools
+docs
+docker
+valeurs-bnp.psd1
+*.db
+*.zip

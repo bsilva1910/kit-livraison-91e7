@@ -1,0 +1,4 @@
+# Les seules migrations de cette version, une par ligne, dans leur ordre. L'image du serveur (Dockerfile) écarte tout
+# autre fichier .sql du dossier (comme TPRM Platform et Données). Un fichier ajouté s'écrit aussi ici
+# (tests/test_schema.py le vérifie).
+0001_initial.sql

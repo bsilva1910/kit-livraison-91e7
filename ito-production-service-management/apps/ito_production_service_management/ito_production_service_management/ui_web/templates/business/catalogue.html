@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% from "business/_tree.html" import why_fields, carried_fields, history_list with context %}
+{% block title %}Catalogue{% endblock %}
+{#- Lot 9 (11/12/2026, EX-101 and EX-102): the services of the catalogue, the file loaded and the changes of the tool
+    together (services/catalogue.py); the BPE adds, changes and retires a service, and exports the catalogue for the
+    portal. -#}
+{% block content %}
+<nav class="tabs" aria-label="Catalogue">{% for label, href, active in tabs %}<a href="{{ href }}" class="{{ 'active' if active }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<section class="card">
+  <form method="get" action="{{ base }}/catalogue" class="filters" data-autosubmit>
+    <input class="input" type="search" name="q" value="{{ q }}" placeholder="Code, name, owner" aria-label="Search the services">
+    <select class="input" name="status" aria-label="Status"><option value="">Status</option>
+      {% for s in statuses %}<option value="{{ s }}"{{ ' selected' if s == status }}>{{ s }}</option>{% endfor %}</select>
+    <select class="input filter-wide" name="domain" aria-label="Domain"><option value="">Domain</option>
+      {% for d in domains %}<option value="{{ d }}"{{ ' selected' if d == domain }}>{{ d }}</option>{% endfor %}</select>
+    <select class="input" name="state" aria-label="Changes"><option value="">Changes</option>
+      {% for code, label in STATES %}<option value="{{ code }}"{{ ' selected' if code == state }}>{{ label }}</option>{% endfor %}</select>
+    {{ kit.clear_filters(clear, filtered) }}
+    <span class="tree-bar-end muted">{{ count }} services{% if user.is_bpe %}
+      <a class="btn btn-secondary btn-sm" href="{{ export_link }}">Export for the portal</a>
+      <a class="btn btn-sm" href="{{ new_link }}">Add a service</a>{% endif %}</span>
+  </form>
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="Services of the catalogue">
+    <thead><tr><th scope="col">Service</th><th scope="col" data-type="status">Status</th><th scope="col" data-type="bool">Published</th>
+      <th scope="col">Availability</th><th scope="col">Service Owner</th><th scope="col">Unit</th><th scope="col" data-type="status">In the tool</th>
+      {% if user.is_bpe %}<th scope="col" data-type="actions"><span class="sr-only">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>{% for e in entries %}{% set s = e.service %}<tr>
+      <th scope="row">{{ s.code }} - {{ s.name }}{% if s.domain %}<span class="sub">{{ s.domain }}</span>{% endif %}</th>
+      <td data-type="status">{% if s.status %}<span class="badge {{ 'badge-success' if s.status == 'Active' else 'badge-neutral' }}">{{ s.status }}</span>{% endif %}</td>
+      <td data-type="bool">{{ '' if s.published is none else ('Yes' if s.published else 'No') }}</td>
+      <td>{{ s.regions }}</td><td>{{ s.owner_name }}</td><td>{{ s.unit }}</td>
+      <td data-type="status">{% if e.differs %}<span class="badge badge-warning">File differs</span>{% elif e.added %}<span class="badge badge-info">Added</span>{% elif e.changed %}<span class="badge badge-neutral">Changed</span>{% endif %}</td>
+      {% if user.is_bpe %}<td data-type="actions"><a class="btn btn-secondary btn-sm" href="{{ edit_link(s.code) }}" aria-label="Edit {{ s.code }}">Edit</a></td>{% endif %}
+    </tr>{% else %}<tr><td colspan="{{ 8 if user.is_bpe else 7 }}" class="muted">{{ 'No service meets these filters.' if count else 'The catalogue is empty: load the file of the services on Business files.' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% if window %}{% set w = window %}{% set e = w.entry %}{% set s = e.service if e else none %}
+<dialog class="modal modal-wide" id="service-window" aria-labelledby="service-window-title" data-open-on-load data-close-url="{{ back }}">
+  {{ kit.window_head('service-window', (s.code ~ ' - ' ~ s.name) if s else 'New service') }}
+  <div class="drawer-body">
+    {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+    {% if e and e.differs %}<div class="alert alert-warning">The file loaded now says something else of {{ w.differs|join(', ') }}.
+      <form method="post" action="{{ base }}/catalogue/keep" class="inline-form">{{ carried_fields(back, w.edit) }}<input type="hidden" name="code" value="{{ s.code }}"><button type="submit" class="btn btn-secondary btn-sm">Keep the changes</button></form>
+      <form method="post" action="{{ base }}/catalogue/drop" class="inline-form">{{ carried_fields(back, w.edit) }}<input type="hidden" name="code" value="{{ s.code }}"><button type="submit" class="btn btn-secondary btn-sm">Back to the file</button></form></div>{% endif %}
+    <form method="post" action="{{ base }}/catalogue/{{ 'edit' if s else 'new' }}" class="form-grid">
+      {{ carried_fields(back, w.edit) }}
+      {% if s %}<input type="hidden" name="code" value="{{ s.code }}">
+      {% else %}<label class="field"><span class="field-required">Code</span><input class="input" name="code" maxlength="10" placeholder="SC123 or SC123-A" required></label>{% endif %}
+      <label class="field"><span class="field-required">{{ w.FIELDS.name }}</span><input class="input" name="name" maxlength="300" value="{{ s.name if s else '' }}" required></label>
+      <label class="field"><span>{{ w.FIELDS.status }}</span><select class="input" name="status">
+        {% for v in w.STATUSES %}<option value="{{ v }}"{{ ' selected' if s and s.status == v }}>{{ v }}</option>{% endfor %}
+        {% if s and s.status and s.status not in w.STATUSES %}<option value="{{ s.status }}" selected>{{ s.status }}</option>{% endif %}</select></label>
+      <label class="field"><span>{{ w.FIELDS.published }}</span><select class="input" name="published"><option value="">Not said</option>
+        {% for v in ('Yes', 'No') %}<option value="{{ v }}"{{ ' selected' if s and s.published is not none and (s.published == (v == 'Yes')) }}>{{ v }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ w.FIELDS.domain }}</span><input class="input" name="domain" maxlength="200" value="{{ s.domain if s else '' }}"></label>
+      <label class="field"><span>{{ w.FIELDS.regions }}</span><input class="input" name="regions" maxlength="100" placeholder="AMER, APAC, EMEA, MEA" value="{{ s.regions if s else '' }}"></label>
+      <label class="field"><span>{{ w.FIELDS.owner_name }}</span><input class="input" name="owner_name" maxlength="200" value="{{ s.owner_name if s else '' }}"></label>
+      <label class="field"><span>{{ w.FIELDS.owner_email }}</span><input class="input" type="email" name="owner_email" maxlength="200" value="{{ s.owner_email if s else '' }}"></label>
+      <label class="field"><span>{{ w.FIELDS.criticality }}</span><select class="input" name="criticality"><option value="">Not said</option>
+        {% for v in w.CRITICALITIES %}<option value="{{ v }}"{{ ' selected' if s and s.criticality == v }}>{{ v }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ w.FIELDS.personal_data_role }}</span><select class="input" name="personal_data_role"><option value="">None</option>
+        {% for v in w.DATA_ROLES %}<option value="{{ v }}"{{ ' selected' if s and s.personal_data_role == v }}>{{ v }}</option>{% endfor %}</select></label>
+      <label class="field"><span>{{ w.FIELDS.allocation_key }}</span><input class="input" name="allocation_key" maxlength="200" placeholder="Unit Rate: Amount of users" value="{{ s.allocation_key if s else '' }}"></label>
+      <label class="field wide"><span>{{ w.FIELDS.url }}</span><input class="input" type="url" name="url" maxlength="1000" placeholder="https://" value="{{ s.url if s else '' }}"></label>
+      <label class="field wide"><span>{{ w.FIELDS.description }}</span><textarea class="input" name="description" rows="4" maxlength="4000">{{ s.description if s else '' }}</textarea></label>
+      {{ why_fields() }}
+      <div class="form-actions wide">
+        {% if s and s.status != 'Retired' %}<button type="submit" class="btn btn-secondary form-delete" name="retire" value="1" data-confirm="{{ s.code }} will be retired: it is no longer chosen in a contract, and the contracts and budget lines that name it keep it.">Retire the service</button>{% endif %}
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn">{{ 'Save' if s else 'Add the service' }}</button></div>
+    </form>
+    {% if s %}<h3 class="card-title">History</h3>
+    {{ history_list(w.history) }}{% endif %}
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

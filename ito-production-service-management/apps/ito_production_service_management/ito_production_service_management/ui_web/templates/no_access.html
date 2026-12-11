@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{% endblock %}
+{% block content %}
+{# Somebody the SSO vouches for and ITO Production Service Management gives no access to (as in GovCo): the words of the kit owner, what the
+   SSO said of the person, and whom to ask. The mail to the team carries the same, and the user name the SSO gave, so that the
+   administrator can declare the person without asking again. #}
+{% set facts = [("UID", identity.uid), ("First name", identity.given_name), ("Last name", identity.family_name),
+                ("Email", identity.email)] %}
+{% set lines = ["Please give me an access to ITO Production Service Management.", ""] %}
+{% for label, value in facts + [("SSO user name", identity.received)] if value %}{% set _ = lines.append(label ~ ": " ~ value) %}{% endfor %}
+<section class="card no-access">
+  <div class="no-access-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 1a5 5 0 0 0-5 5v4H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 5a3 3 0 0 1 6 0v4H9V6zm3 8a2 2 0 0 1 1 3.73V20h-2v-2.27A2 2 0 0 1 12 14z"/></svg>
+  </div>
+  <h1 class="page-title">{{ title }}</h1>
+  <p class="no-access-text">You don't have enough rights to access the ITO Production Service Management application. Please raise a request.</p>
+  {% if facts|selectattr(1)|list %}
+  <dl class="no-access-facts">
+    {% for label, value in facts if value %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+  {% endif %}
+  <a class="btn" href="mailto:{{ contact_mail }}?subject=ITO Production Service Management%20access&amp;body={{ lines|join('\n')|urlencode }}">Contact the team</a>
+</section>
+{% endblock %}

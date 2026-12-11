@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "business/_tree.html" import budget_tabs with context %}
+{% block title %}Reports{% endblock %}
+{#- Lot 7 (10/12/2026, EX-096): the standard reports, the same for everybody, ready to take into a presentation. -#}
+{% block content %}
+{{ budget_tabs(tabs) }}
+<section class="card">
+  {% if not first %}<p class="muted">No budget file is loaded yet: the reports read its lines.</p>
+  {% else %}
+  <form method="get" action="{{ base }}/budget/reports" class="filters" data-autosubmit>
+    <select class="input" name="ex" aria-label="Exercise">{% for e in exercises %}<option value="{{ e.key }}"{{ ' selected' if e.key == first.key }}>{{ e.label }}</option>{% endfor %}</select>
+    <select class="input filter-wide" name="report" aria-label="Report">
+      {% for code, label, _, _, _ in REPORTS %}<option value="{{ code }}"{{ ' selected' if code == report }}>{{ label }}</option>{% endfor %}
+      <option value="year"{{ ' selected' if report == 'year' }}>Year on year by entity invoiced</option></select>
+    <a class="btn btn-secondary btn-sm tree-bar-end" href="{{ base }}/budget/reports/export?ex={{ first.key|urlencode }}&amp;report={{ report|urlencode }}">Excel</a>
+  </form>
+  <h2 class="card-title">{{ label }} &middot; {{ first.label }}</h2>
+  {% if report == 'year' %}
+    {% if not before %}<p class="muted">{{ first.category }} {{ first.year - 1 }} is not loaded: nothing to compare with.</p>
+    {% else %}<div class="table-scroll"><table class="table table-middle" aria-label="{{ label }}">
+      <thead><tr><th scope="col">Entity invoiced</th><th scope="col" data-type="number">{{ first.label }} (EUR)</th><th scope="col" data-type="number">{{ before.label }} (EUR)</th><th scope="col" data-type="delta">Difference (EUR)</th><th scope="col" data-type="delta">Change</th></tr></thead>
+      <tbody>{% for y in years %}<tr><th scope="row">{{ y.name }}</th><td data-type="number">{{ y.now|amount }}</td><td data-type="number">{{ y.before|amount }}</td><td data-type="delta">{{ y.difference|gap }}</td><td data-type="delta">{{ y.change|change }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% endif %}
+  {% elif made %}{% set p = made %}
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="{{ label }}">
+    <thead><tr><th scope="col">{{ p.row_dim.label }}</th>
+      {% if p.col_dim %}{% for c in p.cols %}<th scope="col" data-type="number">{{ c }}</th>{% endfor %}<th scope="col" data-type="number">Total</th>
+      {% else %}<th scope="col" data-type="number">Charge (EUR)</th>{% endif %}</tr></thead>
+    <tbody>{% for r in p.rows %}<tr><th scope="row">{{ r }}</th>
+      {% for c in p.cols %}{% set v = p.cell(r, c) %}<td data-type="number">{{ '' if v is none else (v|volume if p.measure == 'volume' else v|amount) }}</td>{% endfor %}
+      {% if p.col_dim %}<td data-type="number">{{ p.row_totals[r]|volume if p.measure == 'volume' else p.row_totals[r]|amount }}</td>{% endif %}</tr>{% endfor %}</tbody>
+    <tfoot><tr class="tree-total"><th scope="row">Total</th>
+      {% for c in p.cols %}<td data-type="number">{{ p.col_totals[c]|volume if p.measure == 'volume' else p.col_totals[c]|amount }}</td>{% endfor %}
+      {% if p.col_dim %}<td data-type="number">{{ p.total|volume if p.measure == 'volume' else p.total|amount }}</td>{% endif %}</tr></tfoot>
+  </table>
+  </div>
+  {% endif %}{% endif %}
+</section>
+{% endblock %}

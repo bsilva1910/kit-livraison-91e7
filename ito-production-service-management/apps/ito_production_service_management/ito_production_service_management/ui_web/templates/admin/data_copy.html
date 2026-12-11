@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% block title %}Data copy{% endblock %}
+{% block content %}
+{# The data of an installation copied into another (as in GovCo): exported anywhere, loaded in place of everything
+   here, never in production. Tried first: the copy is read and checked, nothing is written. #}
+<div class="page-head">
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ base }}/admin/loading/copy/export">Export the data</a>
+    {% if not production %}
+    <form method="post" action="{{ base }}/admin/loading/copy" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {{ kit.file_pick('Try a copy', 'file', '.gz,application/gzip', kind='btn', required=True) }}
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if production %}
+<div class="alert alert-info">A copy is never loaded in production: export it here, then load it on the development
+  server or a workstation.</div>
+{% endif %}
+
+{% if emptied is not none %}
+<div class="alert alert-success">The database is emptied: {{ emptied }} row(s) deleted{% if before %}; copy of the database before: {{ before }}{% else %}; no copy taken here{% endif %}.
+  You are the only person left, with the technical administrators of the settings: load the files (Data loading), then declare the others in People.</div>
+{% endif %}
+
+{% if error %}
+<section class="card" id="report">
+  <div class="card-head"><h2 class="card-title">Copy</h2><span class="badge badge-danger">Cannot be loaded</span></div>
+  <div class="alert alert-danger">{{ error }}</div>
+</section>
+{% endif %}
+
+{% if copy %}
+<section class="card" id="report">
+  <div class="card-head">
+    <h2 class="card-title">{{ name }}</h2>
+    {% if written is not none %}<span class="badge badge-success">Loaded</span>{% else %}<span class="badge badge-info">Tried, nothing written</span>{% endif %}
+  </div>
+  <dl class="load-facts">
+    <dt>From</dt><dd>{{ copy.environment|upper or 'unknown' }}, exported on {{ copy.made_at|replace('T', ' ') }}{% if copy.made_by %} by {{ copy.made_by }}{% endif %}</dd>
+    {% if written is not none %}<dt>Written</dt><dd>{{ written }} row(s){% if before %}; copy of the database before: {{ before }}{% endif %}</dd>{% endif %}
+  </dl>
+  <div class="card-scroll">
+  <table class="table table-middle" aria-label="What the copy changes">
+    <thead><tr><th scope="col">Data</th><th scope="col" class="right">{{ 'Before' if written is not none else 'Here now' }}</th><th scope="col" class="right">In the copy</th></tr></thead>
+    <tbody>{% for label, now, coming in lines %}
+      <tr><td>{{ label }}</td><td class="right">{{ now }}</td><td class="right">{{ coming }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% if token %}
+  <div class="alert alert-warning">Loading this copy replaces <strong>all</strong> the data of this installation: People and
+    their roles, and every table of ITO Production Service Management. A copy of the database is taken first. The technical administrators of the settings keep their access.</div>
+  <form method="post" action="{{ base }}/admin/loading/copy/confirm" class="form-actions">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="token" value="{{ token }}">
+    <a class="btn btn-secondary" href="{{ base }}/admin/loading/copy">Cancel</a>
+    <button type="submit" class="btn btn-danger">Replace all the data</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if not copy %}
+{# Empty the database (consigne du 29/10/2026): on the bank's server no launcher empties it. People and every data
+   deleted, the technical administrator who empties it kept; a word to type, then a confirmation. In production too,
+   for the first delivery only: to take away once production is set up #}
+<section class="card" id="empty">
+  <div class="card-head"><h2 class="card-title">Empty the database</h2><span class="badge badge-danger">Cannot be undone here</span></div>
+  <div class="alert alert-danger"><strong>Warning: this deletes ALL the people and ALL the data of ITO Production Service Management.</strong>
+    People and their roles, the files loaded and everything they brought: everything goes. You stay alone, with the
+    technical administrators of the settings, to load the files again. The audit trail, sealed, is kept. A copy of the database is taken
+    first when it is a file of this server: only Data copy or a restore from the server brings it back.</div>
+  {% if production %}<div class="alert alert-warning"><strong>This is PRODUCTION.</strong> Export the data first (Export the
+    data, above): a database that is not a file of this server is not copied before it is emptied.</div>{% endif %}
+  {% if held %}<div class="card-scroll"><table class="table table-middle" aria-label="What emptying the database deletes">
+    <thead><tr><th scope="col">Deleted</th><th scope="col" class="right">Rows</th></tr></thead>
+    <tbody>{% for label, n in held %}<tr><td>{{ label }}</td><td class="right">{{ n }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+  <form method="post" action="{{ base }}/admin/loading/copy/empty" class="form-actions" data-confirm="Every person but you and every data of ITO Production Service Management are deleted. A copy of the database is taken first." data-confirm-title="Empty the whole database?" data-confirm-ok="Empty the database">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Type {{ EMPTY_WORD }} to confirm<input class="input input-short" name="word" autocomplete="off" required pattern="{{ EMPTY_WORD }}"></label>
+    <button type="submit" class="btn btn-danger">Empty the database</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% block title %}Fields{% endblock %}
+{#- Lot 11 (11/12/2026, EX-104): the fields the BPE adds to the contracts and to the lines of budget, as a column is
+    added to the file: filled in the windows of Contracts and Budget, grouped by in their grids. -#}
+{% block content %}
+<nav class="tabs" aria-label="Fields of">{% for label, href, active in tabs %}<a href="{{ href }}" class="{{ 'active' if active }}"{% if active %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<section class="card">
+  <div class="filters">
+    <span class="muted">A field added is filled in the window of each {{ TARGETS[on]|lower }} and becomes a level of the grid. Renamed, it keeps its values; retired, it is no longer shown, its values stay.</span>
+    <a class="btn btn-sm tree-bar-end" href="{{ edit_link('new') }}">Add a field</a>
+  </div>
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="Fields of the {{ TARGETS[on]|lower }}">
+    <thead><tr><th scope="col">Field</th><th scope="col">Kind</th><th scope="col">Choices</th><th scope="col" data-type="date">Added</th><th scope="col" data-type="status">State</th><th scope="col" data-type="actions"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>{% for f in fields %}<tr>
+      <th scope="row">{{ f.label }}</th><td>{{ KINDS[f.kind] }}</td><td>{{ choices_of(f)|join(', ') }}</td>
+      <td data-type="date">{{ f.created_at|moment }}<span class="sub">{{ f.created_by }}</span></td>
+      <td data-type="status">{% if f.retired_at %}<span class="badge badge-neutral">Retired</span>{% else %}<span class="badge badge-success">In use</span>{% endif %}</td>
+      <td data-type="actions">{% if not f.retired_at %}<a class="btn btn-secondary btn-sm" href="{{ edit_link(f.id) }}" aria-label="Edit {{ f.label }}">Edit</a>
+        <form method="post" action="{{ base }}/admin/fields/retire" class="inline-form" data-confirm="The field {{ f.label }} will no longer be shown nor filled. Its values stay.">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="on" value="{{ on }}"><input type="hidden" name="field" value="{{ f.id }}">
+          <button type="submit" class="btn btn-secondary btn-sm" aria-label="Retire {{ f.label }}">Retire</button></form>{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="6" class="muted">No field added to the {{ TARGETS[on]|lower }} yet.</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% if window %}{% set f = window.field %}
+<dialog class="modal" id="field-window" aria-labelledby="field-window-title" data-open-on-load data-close-url="{{ back }}">
+  {{ kit.window_head('field-window', ('Field ' ~ f.label) if f else 'New field of the ' ~ TARGETS[on]|lower) }}
+  <div class="drawer-body">
+    {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+    <form method="post" action="{{ base }}/admin/fields/{{ 'change' if f else 'add' }}" class="form-grid">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="on" value="{{ on }}"><input type="hidden" name="window" value="{{ f.id if f else 'new' }}">
+      {% if f %}<input type="hidden" name="field" value="{{ f.id }}">{% endif %}
+      <label class="field"><span class="field-required">Label</span><input class="input" name="label" maxlength="60" value="{{ f.label if f else '' }}" required></label>
+      {% if f %}<label class="field"><span>Kind</span><input class="input" value="{{ KINDS[f.kind] }}" disabled></label>
+      {% else %}<label class="field"><span class="field-required">Kind</span><select class="input" name="kind" required>{% for code, label in KINDS.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>{% endif %}
+      {% if not f or f.kind == 'choice' %}<label class="field wide"><span>Choices of a list, one a line</span><textarea class="input" name="choices" rows="4" maxlength="2000">{{ window.choices or '' }}</textarea></label>{% endif %}
+      <div class="form-actions wide"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn">{{ 'Save' if f else 'Add the field' }}</button></div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "business/_tree.html" import budget_tabs with context %}
+{% block title %}Invoice{% endblock %}
+{#- Lot 6 (10/12/2026, EX-114): the invoice of an entity for an exercise, the budget of its services (by country when
+    the invoicing is centralised) and the recharges received from finance for it, as they are. -#}
+{% block content %}
+{{ budget_tabs(tabs) }}
+<section class="card">
+  {% if not first %}<p class="muted">No budget file is loaded yet: the invoice reads its lines.</p>
+  {% else %}
+  <form method="get" action="{{ base }}/budget/invoice" class="filters" data-autosubmit>
+    <select class="input" name="ex" aria-label="Exercise">{% for e in exercises %}<option value="{{ e.key }}"{{ ' selected' if e.key == first.key }}>{{ e.label }}</option>{% endfor %}</select>
+    <select class="input filter-wide" name="entity" aria-label="Entity invoiced"><option value="">Entity invoiced</option>
+      {% for code, name in entities %}<option value="{{ code }}"{{ ' selected' if code == entity }}>{{ name }} ({{ code }})</option>{% endfor %}</select>
+  </form>
+  {% if perimeter_note %}<p class="muted">{{ perimeter_note }}</p>
+  {% elif not invoice %}<p class="muted">Choose the entity invoiced: {{ entities|length }} in {{ first.label }}.</p>
+  {% else %}{% set i = invoice %}
+  <div class="tree-bar"><span class="tree-bar-label"><strong>{{ i.name }}</strong> ({{ i.code }}) &middot; {{ first.label }}{% if i.centralised %} &middot; invoiced for {{ i.countries|length }} countries{% endif %}</span>
+    <a class="btn btn-secondary btn-sm tree-bar-end" href="{{ base }}/budget/invoice/export?ex={{ first.key|urlencode }}&amp;entity={{ i.code|urlencode }}">Excel</a></div>
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="Invoice of {{ i.name }}, {{ first.label }}">
+    <thead><tr><th scope="col">Service</th><th scope="col">Beneficiary</th><th scope="col" data-type="number">Volume</th><th scope="col">Unit</th><th scope="col" data-type="number">Charge (EUR)</th></tr></thead>
+    {% for c in i.countries %}<tbody>
+      {% if i.centralised %}<tr class="tree-group"><th scope="rowgroup" colspan="4">{{ c.name }}</th><td data-type="number">{{ c.total|amount }}</td></tr>{% endif %}
+      {% for l in c.lines %}<tr><th scope="row">{{ l.service }}{% if l.variant %}<span class="sub">{{ l.variant }}{% if l.derogation %} &middot; Derogation{% endif %}</span>{% elif l.derogation %}<span class="sub">Derogation</span>{% endif %}</th>
+        <td>{{ l.beneficiary }}</td><td data-type="number">{{ l.volume|volume }}</td><td>{{ l.unit }}</td><td data-type="number">{{ l.charge|amount }}</td></tr>{% endfor %}
+    </tbody>{% endfor %}
+    <tbody><tr class="tree-group"><th scope="row" colspan="4">Services</th><td data-type="number">{{ i.services_total|amount }}</td></tr></tbody>
+    {% if i.recharges %}<tbody>
+      {% for r in i.recharges %}<tr><th scope="row">Recharge: {{ r.label or r.nature }}{% if r.reference %}<span class="sub">{{ r.nature }} &middot; {{ r.reference }}</span>{% endif %}</th>
+        <td>{{ r.country }}</td><td></td><td></td><td data-type="number">{{ r.amount|amount }}</td></tr>{% endfor %}
+      <tr class="tree-group"><th scope="row" colspan="4">Recharges received</th><td data-type="number">{{ i.recharges_total|amount }}</td></tr>
+    </tbody>{% endif %}
+    <tfoot><tr class="tree-total"><th scope="row" colspan="4">Total invoiced</th><td data-type="number">{{ i.total|amount }}</td></tr></tfoot>
+  </table>
+  </div>
+  {% endif %}{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "business/_tree.html" import budget_tabs with context %}
+{% block title %}Pivot{% endblock %}
+{#- Lot 7 (10/12/2026, EX-095): a pivot of the lines of an exercise, rows and columns among the levels of the grid, a
+    measure and its totals; kept under a name by each person. -#}
+{% block content %}
+{{ budget_tabs(tabs) }}
+<section class="card">
+  {% if not first %}<p class="muted">No budget file is loaded yet: the pivot reads its lines.</p>
+  {% else %}
+  <form method="get" action="{{ base }}/budget/pivot" class="filters" data-autosubmit>
+    <select class="input" name="ex" aria-label="Exercise">{% for e in exercises %}<option value="{{ e.key }}"{{ ' selected' if e.key == first.key }}>{{ e.label }}</option>{% endfor %}</select>
+    <select class="input" name="rows" aria-label="Rows">{% for d in dims %}<option value="{{ d.name }}"{{ ' selected' if d.name == rows_name }}>Rows: {{ d.label }}</option>{% endfor %}</select>
+    <select class="input" name="cols" aria-label="Columns"><option value="">No columns</option>{% for d in dims if d.name != rows_name %}<option value="{{ d.name }}"{{ ' selected' if d.name == cols_name }}>Columns: {{ d.label }}</option>{% endfor %}</select>
+    <select class="input" name="measure" aria-label="Measure">{% for k, label in measures.items() %}<option value="{{ k }}"{{ ' selected' if k == measure }}>{{ label }}</option>{% endfor %}</select>
+    <a class="btn btn-secondary btn-sm tree-bar-end" href="{{ base }}/budget/pivot/export?{{ query }}">Excel</a>
+  </form>
+  <div class="tree-bar">
+    {% if kept %}<span class="tree-bar-label">Kept:</span>{% for name, href in kept %}<a class="btn btn-secondary btn-sm" href="{{ href }}">{{ name }}</a>{% endfor %}{% endif %}
+    <form method="post" action="{{ base }}/budget/pivot/keep" class="tree-bar-end inline-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="query" value="rows={{ rows_name|urlencode }}&amp;cols={{ cols_name|urlencode }}&amp;measure={{ measure|urlencode }}">
+      <input class="input" name="name" maxlength="60" required aria-label="Name of the pivot" placeholder="Name of the pivot">
+      <button type="submit" class="btn btn-secondary btn-sm">Keep this pivot</button>
+      <button type="submit" class="btn btn-secondary btn-sm" name="forget" value="1">Forget</button></form>
+  </div>
+  {% if made %}{% set p = made %}
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="Pivot of {{ first.label }}">
+    <thead><tr><th scope="col">{{ p.row_dim.label }}</th>
+      {% if p.col_dim %}{% for c in p.cols %}<th scope="col" data-type="number">{{ c }}</th>{% endfor %}<th scope="col" data-type="number">Total</th>
+      {% else %}<th scope="col" data-type="number">{{ measures[p.measure] }}</th>{% endif %}</tr></thead>
+    <tbody>{% for r in p.rows %}<tr><th scope="row">{{ r }}</th>
+      {% for c in p.cols %}{% set v = p.cell(r, c) %}<td data-type="number">{{ '' if v is none else (v|volume if p.measure in ('volume', 'lines') else v|amount) }}</td>{% endfor %}
+      {% if p.col_dim %}<td data-type="number">{{ p.row_totals[r]|volume if p.measure in ('volume', 'lines') else p.row_totals[r]|amount }}</td>{% endif %}</tr>
+    {% else %}<tr><td colspan="2" class="muted">No line in this exercise.</td></tr>{% endfor %}</tbody>
+    {% if p.rows %}<tfoot><tr class="tree-total"><th scope="row">Total</th>
+      {% for c in p.cols %}<td data-type="number">{{ p.col_totals[c]|volume if p.measure in ('volume', 'lines') else p.col_totals[c]|amount }}</td>{% endfor %}
+      {% if p.col_dim %}<td data-type="number">{{ p.total|volume if p.measure in ('volume', 'lines') else p.total|amount }}</td>{% endif %}</tr></tfoot>{% endif %}
+  </table>
+  </div>
+  {% endif %}{% endif %}
+</section>
+{% endblock %}

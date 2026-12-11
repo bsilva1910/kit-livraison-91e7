@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Data Platform{% endblock %}
+{% macro state(s, ok='OK', warning='To look at', failed='Problem', unset='Not checked') -%}
+  {%- if s == 'ok' %}<span class="badge badge-success">{{ ok }}</span>
+  {%- elif s == 'warning' %}<span class="badge badge-warning">{{ warning }}</span>
+  {%- elif s == 'failed' %}<span class="badge badge-danger">{{ failed }}</span>
+  {%- else %}<span class="badge badge-neutral">{{ unset }}</span>{% endif -%}
+{%- endmacro %}
+{% block content %}
+{# The link with Data Platform: Data asked now, at the opening of this page only. The rows of every file loaded here
+   (contracts, services, budget) are kept in a source of Data, each feeding a business object. #}
+<div class="page-head">
+  <div>
+    <p class="lead">The rows of every file loaded here (contracts, services, budget) are kept in Data Platform. Read from Data now.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ base }}/admin/loading/data-platform">Check again</a>
+  </div>
+</div>
+
+{% if said %}<div class="alert {{ 'alert-warning' if failed else 'alert-success' }}">{{ said }}</div>{% endif %}
+
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Connection</h2>{{ state(v.state, 'Linked', 'Linked, to look at', 'Not linked', 'Not connected') }}</div>
+  <dl class="kv">
+    <dt>Data Platform</dt><dd>{{ v.url or 'Not set (DATA_URL empty)' }}</dd>
+    <dt>Environment</dt><dd>{{ v.env }}</dd>
+    <dt>Answer</dt><dd>{{ v.said }}</dd>
+    {% if v.hops or v.data_version or v.probe_said %}
+    <dt>Reached from this server</dt><dd>{{ v.data_version or 'No version said' }}{% if v.data_app %}, the token of ITO Production Service Management known as {{ v.data_app }}{% endif %}{% if v.probe_said %}<div class="small muted">{{ v.probe_said }}</div>{% endif %}</dd>
+    <dt>Calls</dt><dd>{% for h in v.hops %}<div class="small"><span class="code">{{ h.asked }}</span>{% if h.final != h.asked %} redirected to <span class="code">{{ h.final }}</span>{% endif %}: {{ h.status or 'no answer' }}</div>{% endfor %}</dd>
+    {% endif %}
+    {% if v.due %}<dt>Withdrawals due</dt><dd>{{ v.due }} file(s) undone here still in Data, tried every hour</dd>{% endif %}
+  </dl>
+  {% if v.due %}
+  <form method="post" action="{{ base }}/admin/loading/data-platform/withdraw" class="form-actions">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" class="btn btn-secondary">Retry now</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2 class="card-title">Sources and business objects</h2></div>
+  <div class="card-scroll">
+  <table class="table table-middle" aria-label="The sources of ITO Production Service Management in Data and the objects they feed">
+    <thead><tr><th scope="col">Data</th><th scope="col">Source</th><th scope="col">State</th><th scope="col" class="right">Loads in place</th>
+      <th scope="col" class="right">Rows</th><th scope="col">Last load</th><th scope="col">Business object</th><th scope="col" class="right">Rows</th>
+      <th scope="col">Mapping</th></tr></thead>
+    <tbody>{% for s in v.sources %}
+      <tr><td>{{ s.label }}</td><td class="code">{{ s.name }}</td><td>{{ state(s.state) }}{% if s.said and s.state != 'ok' %}<div class="small muted">{{ s.said }}</div>{% endif %}</td>
+        <td class="right">{{ s.loads if s.state == 'ok' }}</td><td class="right">{{ s.rows if s.state == 'ok' }}</td>
+        <td class="small">{% if s.last %}{{ s.last.load }}, {{ (s.last.finished or s.last.started or '')[:16]|replace('T', ' ') }}{% elif s.state == 'ok' %}None yet{% endif %}</td>
+        <td class="code">{{ s.entity }}</td><td class="right">{{ s.object_rows if s.object_rows is not none }}</td>
+        <td>{{ state(s.object_state, 'Mapped') }}{% if s.object_said and s.object_state != 'ok' %}<div class="small muted">{{ s.object_said }}</div>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2 class="card-title">Files loaded here</h2>
+    {% if v.files %}<span class="badge {{ 'badge-success' if v.held == v.files|length else 'badge-warning' }}">{{ v.held }} of {{ v.files|length }} held by Data</span>{% endif %}
+  </div>
+  {% if v.files %}
+  <div class="card-scroll">
+  <table class="table table-middle" aria-label="Each file loaded here and where Data stands with it">
+    <thead><tr><th scope="col">File</th><th scope="col">Kind</th><th scope="col">Loaded</th>
+      <th scope="col" class="right">Rows read</th><th scope="col" class="right">Load in Data</th><th scope="col" class="right">Rows in Data</th>
+      <th scope="col" class="right">Rows in the object</th><th scope="col">Synchronisation</th></tr></thead>
+    <tbody>{% for f in v.files %}
+      <tr><td>{{ f.name }}</td><td>{{ f.label }}</td><td class="nowrap">{{ f.loaded_at.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td class="right">{{ f.rows }}</td><td class="right">{{ f.load if f.load is not none }}</td>
+        <td class="right">{{ f.data_rows if f.data_rows is not none }}</td><td class="right">{{ f.object_rows if f.object_rows is not none }}</td>
+        <td>{{ state(f.state, 'In sync', 'To look at', 'Missing', 'Here only') }}<div class="small muted">{{ f.said }}</div></td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">No file loaded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

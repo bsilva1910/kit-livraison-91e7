@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% block title %}Documents{% endblock %}
+{#- Lot 8 (10/12/2026, EX-099 and EX-100): the service reviews of the contracts read, and the documents common to every
+    beneficiary. Links to the documentary space only: no file is kept here. -#}
+{% block content %}
+<nav class="tabs" aria-label="Documents">{% for label, href, on in tabs %}<a href="{{ href }}" class="{{ 'active' if on }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<section class="card">
+  {% if show == 'reviews' %}
+  <form method="get" action="{{ base }}/documents" class="filters" data-autosubmit>
+    <input type="hidden" name="show" value="reviews">
+    <select class="input filter-wide" name="contract" aria-label="Contract"><option value="">Every contract</option>
+      {% for ref, label in contracts %}<option value="{{ ref }}"{{ ' selected' if ref == contract }}>{{ label }}</option>{% endfor %}</select>
+    {% if user.is_bpe %}<a class="btn btn-sm tree-bar-end" href="{{ back }}{{ '&' if '?' in back else '?' }}new=review">Add a review</a>{% endif %}
+  </form>
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="Service reviews">
+    <thead><tr><th scope="col" data-type="date">Held on</th><th scope="col">Contract</th><th scope="col">Review</th><th scope="col">Deck</th><th scope="col">Minutes</th>{% if user.is_bpe %}<th scope="col" data-type="actions"><span class="sr-only">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>{% for r in reviews %}<tr>
+      <td data-type="date">{{ r.held_on|date }}</td><th scope="row">{{ names.get(r.contract_ref, r.contract_ref) }}</th><td>{{ r.title }}</td>
+      <td>{% if r.deck_url %}<a href="{{ r.deck_url }}" rel="noopener noreferrer" target="_blank">Deck</a>{% endif %}</td>
+      <td>{% if r.minutes_url %}<a href="{{ r.minutes_url }}" rel="noopener noreferrer" target="_blank">Minutes</a>{% endif %}</td>
+      {% if user.is_bpe %}<td data-type="actions"><form method="post" action="{{ base }}/documents/remove" class="inline-form" data-confirm="The link of this review will be taken away. The deck and the minutes stay in the documentary space.">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="what" value="review"><input type="hidden" name="id" value="{{ r.id }}">
+        <button type="submit" class="btn btn-secondary btn-sm" aria-label="Take away the review of {{ r.contract_ref }} of {{ r.held_on|date }}">Take away</button></form></td>{% endif %}
+    </tr>{% else %}<tr><td colspan="{{ 6 if user.is_bpe else 5 }}" class="muted">{{ perimeter_note or 'No service review yet.' }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}
+  <form method="get" action="{{ base }}/documents" class="filters" data-autosubmit>
+    <input type="hidden" name="show" value="common">
+    <select class="input" name="kind" aria-label="Kind"><option value="">Every kind</option>{% for k in KINDS %}<option value="{{ k }}"{{ ' selected' if k == kind }}>{{ k }}</option>{% endfor %}</select>
+    {% if user.is_bpe %}<a class="btn btn-sm tree-bar-end" href="{{ back }}{{ '&' if '?' in back else '?' }}new=document">Add a document</a>{% endif %}
+  </form>
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="Common documents">
+    <thead><tr><th scope="col">Document</th><th scope="col">Kind</th><th scope="col" data-type="number">Year</th>{% if user.is_bpe %}<th scope="col" data-type="actions"><span class="sr-only">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>{% for d in documents %}<tr>
+      <th scope="row"><a href="{{ d.url }}" rel="noopener noreferrer" target="_blank">{{ d.title }}</a></th><td>{{ d.kind }}</td><td data-type="number">{{ d.year or '' }}</td>
+      {% if user.is_bpe %}<td data-type="actions"><form method="post" action="{{ base }}/documents/remove" class="inline-form" data-confirm="The link of {{ d.title }} will be taken away. The document stays in the documentary space.">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="what" value="document"><input type="hidden" name="id" value="{{ d.id }}">
+        <button type="submit" class="btn btn-secondary btn-sm" aria-label="Take away {{ d.title }}">Take away</button></form></td>{% endif %}
+    </tr>{% else %}<tr><td colspan="{{ 4 if user.is_bpe else 3 }}" class="muted">No common document yet.</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% if new %}
+<dialog class="modal" id="document-window" aria-labelledby="document-window-title" data-open-on-load data-close-url="{{ back }}">
+  {{ kit.window_head('document-window', 'New service review' if new == 'review' else 'New common document') }}
+  <div class="drawer-body">
+    {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+    <p class="note">A link to the documentary space: the document itself is never kept here.</p>
+    {% if new == 'review' %}
+    <form method="post" action="{{ base }}/documents/review" class="form-grid">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}">
+      <label class="field"><span class="field-required">Contract</span><select class="input" name="contract" required><option value="">Choose</option>
+        {% for ref, label in contracts %}<option value="{{ ref }}"{{ ' selected' if ref == contract }}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="field"><span class="field-required">Held on</span><input class="input" type="date" name="held_on" required></label>
+      <label class="field"><span>Title</span><input class="input" name="title" maxlength="200"></label>
+      <label class="field"><span>Link of the deck</span><input class="input" type="url" name="deck" maxlength="500" placeholder="https://"></label>
+      <label class="field"><span>Link of the minutes</span><input class="input" type="url" name="minutes" maxlength="500" placeholder="https://"></label>
+      <div class="form-actions"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn">Add the review</button></div>
+    </form>
+    {% else %}
+    <form method="post" action="{{ base }}/documents/common" class="form-grid">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ back }}">
+      <label class="field"><span class="field-required">Kind</span><select class="input" name="kind" required><option value="">Choose</option>{% for k in KINDS %}<option value="{{ k }}"{{ ' selected' if k == kind }}>{{ k }}</option>{% endfor %}</select></label>
+      <label class="field"><span class="field-required">Title</span><input class="input" name="title" maxlength="200" required></label>
+      <label class="field"><span class="field-required">Link</span><input class="input" type="url" name="url" maxlength="500" required placeholder="https://"></label>
+      <label class="field"><span>Year</span><input class="input" name="year" inputmode="numeric" maxlength="4"></label>
+      <div class="form-actions"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn">Add the document</button></div>
+    </form>
+    {% endif %}
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

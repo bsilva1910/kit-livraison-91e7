@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "business/_tree.html" import budget_tabs with context %}
+{% block title %}Costs{% endblock %}
+{#- Lot 6 (10/12/2026, EX-114): every entity invoiced in an exercise, the initial charge of its services, their
+    discount, what is invoiced, the recharges and the total: the report of the finance lead. -#}
+{% block content %}
+{{ budget_tabs(tabs) }}
+<section class="card">
+  {% if not first %}<p class="muted">No budget file is loaded yet: the report reads its lines.</p>
+  {% else %}
+  <form method="get" action="{{ base }}/budget/costs" class="filters" data-autosubmit>
+    <select class="input" name="ex" aria-label="Exercise">{% for e in exercises %}<option value="{{ e.key }}"{{ ' selected' if e.key == first.key }}>{{ e.label }}</option>{% endfor %}</select>
+    <a class="btn btn-secondary btn-sm tree-bar-end" href="{{ base }}/budget/costs/export?ex={{ first.key|urlencode }}">Excel</a>
+  </form>
+  <div class="table-scroll">
+  <table class="table table-middle" aria-label="Costs of {{ first.label }} by entity invoiced">
+    <thead><tr><th scope="col">Entity invoiced</th><th scope="col" data-type="number">Lines</th><th scope="col" data-type="number">Initial charge (EUR)</th><th scope="col" data-type="number">Discount (EUR)</th>
+      <th scope="col" data-type="number">Services (EUR)</th><th scope="col" data-type="number">Recharges (EUR)</th><th scope="col" data-type="number">Total (EUR)</th></tr></thead>
+    <tbody>{% for c in lines %}<tr><th scope="row">{{ c.name }}{% if c.code %}<span class="sub">{{ c.code }}</span>{% endif %}</th>
+      <td data-type="number">{{ c.lines }}</td><td data-type="number">{{ c.initial|amount }}</td><td data-type="number">{{ c.discount|amount }}</td>
+      <td data-type="number">{{ c.services|amount }}</td><td data-type="number">{{ c.recharges|amount }}</td><td data-type="number">{{ c.total|amount }}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No line in this exercise.</td></tr>{% endfor %}</tbody>
+    {% if lines %}<tfoot><tr class="tree-total"><th scope="row">Total</th><td data-type="number">{{ total.lines }}</td><td data-type="number">{{ total.initial|amount }}</td><td data-type="number">{{ total.discount|amount }}</td>
+      <td data-type="number">{{ total.services|amount }}</td><td data-type="number">{{ total.recharges|amount }}</td><td data-type="number">{{ total.total|amount }}</td></tr></tfoot>{% endif %}
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

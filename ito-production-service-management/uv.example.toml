@@ -1,0 +1,23 @@
+# Copy to uv.toml at the root of the project, on the workstation and on the server (never delivered, never
+# overwritten). uv reads it by itself: uv lock and uv sync then take every package from the internal mirror.
+#
+# The address only, WITHOUT identifier or token: this file travels with the code. The credentials go in the
+# environment of whoever installs, for example on the server:
+#   export UV_INDEX_MIROIR_USERNAME='<identifier>'
+#   export UV_INDEX_MIROIR_PASSWORD='<token>'
+# (Windows: $env:UV_INDEX_MIROIR_USERNAME = '...' ; $env:UV_INDEX_MIROIR_PASSWORD = '...')
+# For the Docker image, the credentials are build secrets instead (see the Dockerfile and docker-compose.yaml).
+
+native-tls = true  # the bank's certificates, taken from the system store
+
+[[index]]
+name = "miroir"
+url = "https://.../simple"
+default = true
+
+# Two repositories on the mirror (a local one, then the remote PyPI): one [[index]] block each. The one marked
+# `default = true` (the remote PyPI) is searched last, the others first. The same identifier and token are given to
+# every index at build time (Dockerfile).
+# [[index]]
+# name = "depot-local"
+# url = "https://.../simple"

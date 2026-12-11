@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% import "bnp_ui/kit.html" as kit %}
+{% from "business/_tree.html" import views_bar, levels_bar, row_attrs, group_name, why_fields, carried_fields, history_list, budget_tabs, custom_inputs with context %}
+{% block title %}Budget{% endblock %}
+{#- Lot 3 (10/12/2026): the lines of the budget file to invoice (never the headcount), one exercise, or two side by side
+    with their difference; grouped in cascade by the levels chosen, as the pivot tables of the file (services/grids.py).
+    A volume adds up only where its rows share their unit. -#}
+{% block content %}
+{{ budget_tabs(tabs) }}
+<section class="card tree-card">
+  <form method="get" action="{{ base }}/budget" class="filters tree-filters" data-autosubmit>
+    {% for name, value in carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <select class="input" name="ex" aria-label="Exercise">
+      {% for e in exercises %}<option value="{{ e.key }}"{{ ' selected' if e.key == first.key }}>{{ e.label }}</option>{% endfor %}</select>
+    <select class="input" name="vs" aria-label="Compare with"><option value="">Compare with</option>
+      {% for e in exercises if e.key != first.key %}<option value="{{ e.key }}"{{ ' selected' if second and e.key == second.key }}>{{ e.label }}</option>{% endfor %}</select>
+    <span class="tree-bar-end muted">Lines to invoice, headcount left out</span>
+  </form>
+  {#- lot 4: a Budget or a Forecast declared to the financial tool of the bank no longer changes -#}
+  {% if declaration or can_declare %}<div class="tree-bar">
+    {% if declaration %}<span class="badge badge-info">Declared on {{ declaration.declared_on|date }}</span>
+      <span class="tree-bar-label">{{ first.label }} no longer changes: its corrections go in the Estimate {{ first.year }}.</span>
+    {% else %}<span class="tree-bar-label">{{ first.label }} is not declared yet: it still changes.</span>
+      <form method="post" action="{{ base }}/budget/declare" class="tree-bar-end inline-form" data-confirm="{{ first.label }} will no longer change: its corrections will go in the Estimate {{ first.year }}. This cannot be undone.">
+        {{ carried_fields(back, '') }}<input type="hidden" name="ex" value="{{ first.key }}">
+        <label class="tree-bar-label" for="declared-on">Declared on</label><input class="input" type="date" id="declared-on" name="declared_on" value="{{ today.isoformat() }}">
+        <button type="submit" class="btn btn-secondary btn-sm">Declare {{ first.label }}</button></form>{% endif %}
+  </div>{% endif %}
+  {#- lot 5: an Estimate prepares the next year and is kept as it stands; a snapshot is read only -#}
+  {% if snapshot %}<div class="tree-bar"><span class="badge badge-neutral">Snapshot</span>
+    <span class="tree-bar-label">{{ first.label }}: taken by {{ snapshot.taken_by }} on {{ snapshot.taken_at|moment }}, {{ snapshot.lines }} line{{ 's' if snapshot.lines != 1 }}. It no longer changes.</span></div>
+  {% elif cycle %}<div class="tree-bar">
+    <span class="tree-bar-label">{{ first.label }}</span>
+    <span class="tree-bar-end inline-form">
+      {% if cycle.can_prepare %}<a class="btn btn-secondary btn-sm" href="{{ back }}{{ '&' if '?' in back else '?' }}prepare=1">Prepare {{ cycle.next_label }}</a>{% endif %}
+      <form method="post" action="{{ base }}/budget/snapshot" class="inline-form" data-confirm="{{ first.label }} will be kept as it stands today, read only, in the list of the exercises.">
+        {{ carried_fields(back, '') }}<input type="hidden" name="ex" value="{{ first.key }}">
+        <input class="input" name="name" maxlength="200" placeholder="Name of the snapshot" aria-label="Name of the snapshot">
+        <button type="submit" class="btn btn-secondary btn-sm">Take a snapshot</button></form>
+    </span></div>{% endif %}
+  {{ views_bar(views) }}
+  {{ levels_bar(levels, base ~ '/budget', 'budget-grid') }}
+  <div class="table-scroll tree-frame">
+  <table class="table datagrid tree-grid" id="budget-grid" data-tree data-remember="{{ remember }}" aria-label="Budget lines, {{ first.label }}{% if second %} against {{ second.label }}{% endif %}">
+    <thead>
+      {% if second %}<tr class="tree-head-group"><td></td><th scope="colgroup" colspan="2">{{ first.label }}</th><th scope="colgroup" colspan="2">{{ second.label }}</th><th scope="colgroup" colspan="2">Difference</th></tr>{% endif %}
+      <tr>
+      <th scope="col">Line</th>
+      {% if second %}
+      <th scope="col" data-type="number">Volume</th>
+      <th scope="col" data-type="number">Charge (EUR)</th>
+      <th scope="col" data-type="number">Volume</th>
+      <th scope="col" data-type="number">Charge (EUR)</th>
+      <th scope="col" data-type="delta">Amount (EUR)</th>
+      <th scope="col" data-type="delta">Change</th>
+      {% else %}
+      <th scope="col" data-type="number">Volume</th>
+      <th scope="col">Unit</th>
+      {% if user.sees_costs %}<th scope="col" data-type="number">Initial charge (EUR)</th>
+      <th scope="col" data-type="number">Discount (EUR)</th>{% endif %}
+      <th scope="col" data-type="number">Charge (EUR)</th>
+      {% if user.is_bpe %}<th scope="col" data-type="actions"><span class="sr-only">Actions</span></th>{% endif %}
+      {% endif %}
+    </tr></thead>
+    <tbody>
+    {% for n in nodes %}{% set v = n.values %}
+      <tr {{ row_attrs(n) }}>
+      {% if n.leaf %}{% set r = n.row %}
+        <th scope="row" class="tree-name" style="--depth: {{ n.depth }}"><span class="tree-cell"><span>
+          <span class="tree-label">{% if second %}{{ r.recipient or r.beneficiary }}{% else %}{{ r.line or 'No line ID' }}{% endif %}{% if r.variant %} &middot; {{ r.variant }}{% endif %}</span>
+          {% if second %}<span class="sub">{{ r.service }} &middot; {{ r.beneficiary }} &middot; {{ n.count }} line{{ 's' if n.count > 1 }}</span>
+          {% else %}<span class="sub">{{ r.service }} &middot; {{ r.beneficiary }}{% if r.derogation == 'Derogation' %} &middot; Derogation{% endif %}</span>
+          {% if r.mark %}<span class="badge {{ 'badge-warning' if r.mark == 'File differs' else 'badge-info' }}">{{ r.mark }}</span>{% endif %}{% endif %}
+        </span></span></th>
+      {% else %}{{ group_name(n, 'lines') }}{% endif %}
+      {% if second %}
+        <td data-type="number">{{ v.volume_a|volume }}{% if v.unit_a %}<span class="sub">{{ v.unit_a }}</span>{% endif %}</td>
+        <td data-type="number">{{ v.charge_a|amount }}</td>
+        <td data-type="number">{{ v.volume_b|volume }}{% if v.unit_b %}<span class="sub">{{ v.unit_b }}</span>{% endif %}</td>
+        <td data-type="number">{{ v.charge_b|amount }}</td>
+        <td data-type="delta">{{ v.difference|gap }}</td>
+        <td data-type="delta">{{ v.change|change }}</td>
+      {% else %}
+        <td data-type="number">{{ v.volume|volume }}</td>
+        <td>{{ v.unit if v.unit else ('Several units' if v.volume is none else '') }}</td>
+        {% if user.sees_costs %}<td data-type="number">{{ v.initial|amount }}</td>
+        <td data-type="number">{{ v.discount|amount }}</td>{% endif %}
+        <td data-type="number">{{ v.charge|amount }}</td>
+        {% if user.is_bpe %}<td data-type="actions">{% if editable %}{% if n.leaf %}<a class="btn btn-secondary btn-sm" href="{{ edit_link(n.row.key) }}">Edit</a>
+          {% else %}<a class="btn btn-secondary btn-sm" href="{{ batch_link(n.key) }}" aria-label="Change the {{ n.count }} lines of {{ n.label }}">Change {{ n.count }} lines</a>{% endif %}{% endif %}</td>{% endif %}
+      {% endif %}
+      </tr>
+    {% else %}
+      <tr><td colspan="{{ 8 if user.is_bpe and not second else (7 if user.sees_costs or second else 5) }}" class="muted">{{ perimeter_note or 'No line to invoice in this exercise.' }}</td></tr>
+    {% endfor %}
+    </tbody>
+    {% if nodes %}{% set v = total %}<tfoot><tr class="tree-total"><th scope="row">Total</th>
+      {% if second %}<td data-type="number">{{ v.volume_a|volume }}</td><td data-type="number">{{ v.charge_a|amount }}</td>
+        <td data-type="number">{{ v.volume_b|volume }}</td><td data-type="number">{{ v.charge_b|amount }}</td>
+        <td data-type="delta">{{ v.difference|gap }}</td><td data-type="delta">{{ v.change|change }}</td>
+      {% else %}<td data-type="number">{{ v.volume|volume }}</td><td>{{ v.unit if v.unit else ('Several units' if v.volume is none else '') }}</td>
+        {% if user.sees_costs %}<td data-type="number">{{ v.initial|amount }}</td><td data-type="number">{{ v.discount|amount }}</td>{% endif %}<td data-type="number">{{ v.charge|amount }}</td>{% if user.is_bpe %}<td></td>{% endif %}{% endif %}
+    </tr></tfoot>{% endif %}
+  </table>
+  </div>
+</section>
+{% if window %}{% set w = window %}{% set r = w.row %}
+{#- lot 4: the window of a line: its figures, its change and its derogation, its history -#}
+<dialog class="modal modal-wide" id="line-window" aria-labelledby="line-window-title" data-open-on-load data-close-url="{{ back }}">
+  {{ kit.window_head('line-window', (r.line or 'No line ID') ~ ' · ' ~ first.label) }}
+  <div class="drawer-body">
+    {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+    <dl class="load-facts">
+      <dt>Service</dt><dd>{{ r.service }}{% if r.variant %} &middot; {{ r.variant }}{% endif %}</dd>
+      <dt>Beneficiary</dt><dd>{{ r.beneficiary }}{% if r.country %} &middot; {{ r.country }}{% endif %}</dd>
+      <dt>Invoice recipient</dt><dd>{{ r.recipient }}</dd>
+      <dt>The file says</dt><dd>{% if r.mark == 'Added' %}Nothing: added in the tool{% else %}{{ r.file_volume|volume }} {{ r.unit }} at {{ r.file_unit_cost|volume }}{% if r.discount_rate %}, discount {{ (r.discount_rate * 100)|round(1) }} %{% endif %}{% endif %}</dd>
+      <dt>Now</dt><dd>{{ r.volume|volume }} {{ r.unit }} at {{ r.unit_cost|volume }}: {{ r.charge|amount }} EUR{% if r.mark %} <span class="badge badge-info">{{ r.mark }}</span>{% endif %}</dd>
+    </dl>
+    {% if r.mark == 'File differs' and not w.frozen %}
+    <div class="alert alert-warning">The file loaded now says {{ r.file_volume|volume }} at {{ r.file_unit_cost|volume }}, not what it said when the line was changed. Keep the change over the file, or go back to the file.
+      <div class="form-actions">
+        <form method="post" action="{{ base }}/budget/line/drop" class="inline-form">{{ carried_fields(back, w.key) }}<input type="hidden" name="ex" value="{{ first.key }}"><input type="hidden" name="key" value="{{ w.key }}"><button type="submit" class="btn btn-secondary btn-sm">Back to the file</button></form>
+        <form method="post" action="{{ base }}/budget/line/keep" class="inline-form">{{ carried_fields(back, w.key) }}<input type="hidden" name="ex" value="{{ first.key }}"><input type="hidden" name="key" value="{{ w.key }}"><button type="submit" class="btn btn-sm">Keep the change</button></form>
+      </div></div>
+    {% endif %}
+
+    <h3 class="card-title">{{ 'Correct in the Estimate %d'|format(first.year) if w.frozen else 'Change the line' }}</h3>
+    {% if w.frozen %}<p class="note">{{ first.label }} was declared on {{ w.frozen.declared_on|date }}: it no longer changes. The correction goes in the Estimate {{ first.year }}, added from this line if the Estimate does not hold it.</p>{% endif %}
+    <form method="post" action="{{ base }}/budget/line" class="form-grid">
+      {{ carried_fields(back, w.key) }}<input type="hidden" name="ex" value="{{ first.key }}"><input type="hidden" name="key" value="{{ w.key }}">{% if w.frozen %}<input type="hidden" name="to" value="estimate">{% endif %}
+      <label class="field"><span class="field-required">Volume ({{ r.unit or 'no unit' }})</span><input class="input" name="volume" inputmode="decimal" value="{{ r.volume|volume }}" required></label>
+      <label class="field"><span>Unit cost (EUR)</span><input class="input" name="unit_cost" inputmode="decimal" value="{{ r.unit_cost|volume if r.unit_cost is not none else '' }}"></label>
+      {{ why_fields() }}
+      <div class="form-actions wide">
+        {% if r.mark and r.mark != 'File differs' and not w.frozen %}<button type="submit" class="btn btn-secondary form-delete" form="line-drop">Back to the file</button>{% endif %}
+        <button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn">Save</button></div>
+    </form>
+    {% if r.mark and r.mark != 'File differs' and not w.frozen %}<form method="post" action="{{ base }}/budget/line/drop" id="line-drop" data-confirm="The line will say what the file says again. Its changes stay in its history.">{{ carried_fields(back, w.key) }}<input type="hidden" name="ex" value="{{ first.key }}"><input type="hidden" name="key" value="{{ w.key }}"></form>{% endif %}
+
+    {% if w.fields %}
+    <h3 class="card-title">Fields</h3>
+    <form method="post" action="{{ base }}/budget/fields" class="form-grid">
+      {{ carried_fields(back, w.key) }}<input type="hidden" name="ex" value="{{ first.key }}"><input type="hidden" name="key" value="{{ w.key }}">
+      {{ custom_inputs(w.fields) }}
+      <div class="form-actions wide"><button type="submit" class="btn btn-secondary">Save the fields</button></div>
+    </form>
+    {% endif %}
+
+    {% if not w.frozen %}
+    <h3 class="card-title">Derogation</h3>
+    {% set d = w.derogation %}
+    {% if d %}
+      <p>{{ d.label }}. Reason: {{ d.set.reason }}. Validated by {{ d.set.validated_by }}.</p>
+      {% if d.proposed %}
+      <p class="note">A return to the standard price was proposed on {{ d.proposed.at|moment }} by {{ d.proposed.by }}{% if d.proposed.reason %}: {{ d.proposed.reason }}{% endif %}.</p>
+      <form method="post" action="{{ base }}/budget/derogation" class="form-grid">
+        {{ carried_fields(back, w.key) }}<input type="hidden" name="ex" value="{{ first.key }}"><input type="hidden" name="key" value="{{ w.key }}">
+        <label class="field"><span class="field-required">Answered by</span><input class="input" name="validated_by" maxlength="200" required></label>
+        <label class="field"><span>Reason</span><input class="input" name="reason" maxlength="1000"></label>
+        <div class="form-actions wide"><button type="submit" class="btn btn-secondary" name="step" value="refuse">Refuse the return</button><button type="submit" class="btn" name="step" value="accept">Back to the standard price</button></div>
+      </form>
+      {% else %}
+      <form method="post" action="{{ base }}/budget/derogation" class="form-grid">
+        {{ carried_fields(back, w.key) }}<input type="hidden" name="ex" value="{{ first.key }}"><input type="hidden" name="key" value="{{ w.key }}"><input type="hidden" name="step" value="propose">
+        <label class="field wide"><span>Why go back to the standard price</span><input class="input" name="reason" maxlength="1000"></label>
+        {{ why_fields() }}
+        <div class="form-actions wide"><button type="submit" class="btn btn-secondary">Propose the standard price</button></div>
+      </form>
+      {% endif %}
+    {% else %}
+      {% if r.derogation == 'Derogation' %}<p class="note">The file marks this line as a derogation (taken over from the history).</p>{% endif %}
+      <form method="post" action="{{ base }}/budget/derogation" class="form-grid">
+        {{ carried_fields(back, w.key) }}<input type="hidden" name="ex" value="{{ first.key }}"><input type="hidden" name="key" value="{{ w.key }}"><input type="hidden" name="step" value="set">
+        <label class="field"><span class="field-required">Form</span><select class="input" name="form" required>{% for value, label in w.FORMS.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+        <label class="field"><span class="field-required">Price (EUR)</span><input class="input" name="value" inputmode="decimal" required></label>
+        <label class="field wide"><span class="field-required">Reason</span><input class="input" name="reason" maxlength="1000" required></label>
+        <label class="field"><span class="field-required">Validated by</span><input class="input" name="validated_by" maxlength="200" required></label>
+        <span></span>
+        {{ why_fields() }}
+        <div class="form-actions wide"><button type="submit" class="btn btn-secondary">Set the derogation</button></div>
+      </form>
+    {% endif %}
+    {% endif %}
+
+    <h3 class="card-title">History</h3>
+    {{ history_list(w.history) }}
+  </div>
+</dialog>
+{% endif %}
+{% if batch_window %}{% set w = batch_window %}{% set p = w.preview %}
+{#- lot 5: a formula for all the lines of a group, previewed, then applied with data-confirm -#}
+<dialog class="modal modal-wide" id="batch-window" aria-labelledby="batch-window-title" data-open-on-load data-close-url="{{ back }}">
+  {{ kit.window_head('batch-window', 'Change %d lines · %s: %s'|format(w.node.count, w.node.dim, w.node.label)) }}
+  <div class="drawer-body">
+    {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+    {% if w.error %}<div class="alert alert-danger" role="alert">{{ w.error }}</div>{% endif %}
+    <p class="note">The formula applies to each line of {{ first.label }} under this group. Each line keeps its own change: it stays over the next loads of the file and goes in its history.</p>
+    <form method="get" action="{{ base }}/budget" class="form-grid">
+      {% for name, value in carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      <input type="hidden" name="by" value="{{ by_value }}"><input type="hidden" name="batch" value="{{ w.node.key }}">
+      <label class="field"><span>Volume</span><select class="input" name="vol_op">{% for k, label in w.VOLUME_OPS.items() %}<option value="{{ k }}"{{ ' selected' if w.given.vol_op == k }}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Value</span><input class="input" name="vol" inputmode="decimal" value="{{ w.given.vol }}" placeholder="1.05"></label>
+      <label class="field"><span>Unit cost</span><select class="input" name="cost_op">{% for k, label in w.COST_OPS.items() %}<option value="{{ k }}"{{ ' selected' if w.given.cost_op == k }}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Value</span><input class="input" name="cost" inputmode="decimal" value="{{ w.given.cost }}" placeholder="1.02"></label>
+      <div class="form-actions wide"><button type="submit" class="btn btn-secondary">Preview</button></div>
+    </form>
+    {% if p %}
+    <h3 class="card-title">Preview</h3>
+    {% if p.target != (first.year, first.category) %}<p class="note">{{ first.label }} is declared: the changes go in the Estimate {{ first.year }}.</p>{% endif %}
+    <p>{{ p.lines|length }} line{{ 's' if p.lines|length != 1 }} change{{ 's' if p.lines|length == 1 }}{% if p.unchanged %}, {{ p.unchanged }} already say{{ 's' if p.unchanged == 1 }} this{% endif %}. Charge of the group: {{ p.before|amount }} EUR, then {{ p.after|amount }} EUR.</p>
+    {% if p.lines %}<div class="table-scroll"><table class="table table-middle" aria-label="Lines the formula changes">
+      <thead><tr><th scope="col">Line</th><th scope="col" data-type="number">Volume</th><th scope="col" data-type="number">New volume</th><th scope="col" data-type="number">Unit cost</th><th scope="col" data-type="number">New unit cost</th><th scope="col" data-type="number">Charge (EUR)</th><th scope="col" data-type="number">New charge (EUR)</th></tr></thead>
+      <tbody>{% for l in p.lines %}<tr><td>{{ l.line or 'No line ID' }}</td><td data-type="number">{{ l.volume|volume }}</td><td data-type="number">{{ l.new_volume|volume }}</td>
+        <td data-type="number">{{ l.unit_cost|volume if l.unit_cost is not none else '' }}</td><td data-type="number">{{ l.new_unit_cost|volume if l.new_unit_cost is not none else '' }}</td>
+        <td data-type="number">{{ l.charge|amount }}</td><td data-type="number">{{ l.new_charge|amount }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <form method="post" action="{{ base }}/budget/batch" class="form-grid" data-confirm="{{ p.lines|length }} line(s) will change: {{ w.formula.said() }}.">
+      {{ carried_fields(back ~ ('&' if '?' in back else '?') ~ 'vol_op=' ~ w.given.vol_op|urlencode ~ '&vol=' ~ w.given.vol|urlencode ~ '&cost_op=' ~ w.given.cost_op|urlencode ~ '&cost=' ~ w.given.cost|urlencode, w.node.key) }}
+      <input type="hidden" name="window_param" value="batch"><input type="hidden" name="ex" value="{{ first.key }}"><input type="hidden" name="by" value="{{ by_value }}">
+      <input type="hidden" name="group" value="{{ w.node.key }}"><input type="hidden" name="expected" value="{{ w.line_keys|length }}">
+      {% for name in ('vol_op', 'vol', 'cost_op', 'cost') %}<input type="hidden" name="{{ name }}" value="{{ w.given[name] }}">{% endfor %}
+      {{ why_fields() }}
+      <div class="form-actions wide"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn">Apply to {{ p.lines|length }} line{{ 's' if p.lines|length != 1 }}</button></div>
+    </form>{% endif %}
+    {% endif %}
+  </div>
+</dialog>
+{% endif %}
+
+{% if prepare_window %}{% set w = prepare_window %}
+{#- lot 5: the Budget of the next year prepared from this Estimate, with an optional rule -#}
+<dialog class="modal modal-wide" id="prepare-window" aria-labelledby="prepare-window-title" data-open-on-load data-close-url="{{ back }}">
+  {{ kit.window_head('prepare-window', 'Prepare ' ~ cycle.next_label) }}
+  <div class="drawer-body">
+    {% if flash_error %}<div class="alert alert-danger" role="alert">{{ flash_error }}</div>{% endif %}
+    <p class="note">Each of the {{ w.lines }} lines of {{ first.label }} ({{ w.total|amount }} EUR) is copied into {{ cycle.next_label }}, its unit cost raised by the inflation and its volume by the growth of its domain. The lines are then confirmed team by team; a file of {{ cycle.next_label }} loaded later is compared with them line by line.</p>
+    <form method="post" action="{{ base }}/budget/prepare" class="form-grid" data-confirm="{{ cycle.next_label }} will be prepared from {{ first.label }}: {{ w.lines }} line(s). It is prepared once.">
+      {{ carried_fields(back, '1') }}<input type="hidden" name="window_param" value="prepare"><input type="hidden" name="ex" value="{{ first.key }}">
+      <input type="hidden" name="domains" value="{{ w.domains|join('	') }}">
+      <label class="field"><span>Inflation of the unit costs (%)</span><input class="input" name="inflation" inputmode="decimal" placeholder="0"></label>
+      <span></span>
+      {% for d in w.domains %}<label class="field"><span>Growth of the volumes, {{ d }} (%)</span><input class="input" name="growth_{{ loop.index0 }}" inputmode="decimal" placeholder="0"></label>{% endfor %}
+      {% if w.domains|length is odd %}<span></span>{% endif %}
+      {{ why_fields() }}
+      <div class="form-actions wide"><button type="button" class="btn btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn">Prepare {{ cycle.next_label }}</button></div>
+    </form>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}
